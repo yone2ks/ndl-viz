@@ -11,7 +11,7 @@
 
 **デモ**: https://yone2ks.github.io/ndl-viz/?data=sample.json
 
-![Layer 2・3 を重ねて開き、制御プレーンを足して ▾ のメニューを開き、機器を選んで値を見る](docs/images/demo.gif)
+![Layer 2・3 を重ねて開き、制御プレーンを足して ▾ のメニューを開き、機器を選んで値を見て、もう一度押して近づく](docs/images/demo.gif)
 
 ## デモ
 
