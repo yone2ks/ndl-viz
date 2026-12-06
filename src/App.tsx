@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { I18nCtx, MESSAGES, initialLang, saveLang, type Lang } from './i18n'
-import FlowGraph from './flow/FlowGraph'
+import FlowGraph, { type MatchSummary } from './flow/FlowGraph'
 import PropertiesPanel from './components/PropertiesPanel'
 import FileLoader from './components/FileLoader'
+import SearchBox from './components/SearchBox'
 import Tooltip from './components/Tooltip'
 import ControlPlaneButton, { type CpStats } from './components/ControlPlaneButton'
 import type { CpView } from './flow/session'
@@ -79,7 +80,9 @@ export default function App() {
   }, [])
   const [selected, setSelected] = useState<{ data: CyNodeData | CyEdgeData } | null>(null)
   const [theme, setTheme] = useState<'dark' | 'light'>('light')
-  const [query, setQuery] = useState('')
+  // 検索語は URL の ?q= にも置く (開いた人に同じ絞り込みを渡せる)。最初は URL から読む
+  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
+  const [matchSummary, setMatchSummary] = useState<MatchSummary | null>(null)
   // 検索の強調（非マッチの減光・マッチへのセンタリング）を効かせるか。キャンバスを押したら外し、
   // 検索語は残す（検索欄に戻れば同じ語で強調し直せる）
   const [searchActive, setSearchActive] = useState(true)
@@ -89,6 +92,15 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
+
+  // 検索語を URL に置く。打つたびに履歴を増やさないよう replaceState にする。
+  // ほかのパラメーター (?data= など) は書かれたまま残し、`:` もそのまま置く (cluster:prod を読める形で渡す)
+  useEffect(() => {
+    const rest = location.search.slice(1).split('&').filter(p => p && !p.startsWith('q='))
+    const q = query.trim() ? `q=${encodeURIComponent(query.trim()).replace(/%3A/gi, ':')}` : ''
+    const search = [...rest, q].filter(Boolean).join('&')
+    history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`)
+  }, [query])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -156,21 +168,8 @@ export default function App() {
         <h1 className="brand">ndl-viz</h1>
         {filename && <span className="filename">{filename}</span>}
 
-        <div className="search-box">
-          <span className="search-icon">⌕</span>
-          <input
-            type="text"
-            className={query && !searchActive ? 'is-inactive' : undefined}
-            placeholder={t.searchPlaceholder}
-            value={query}
-            onFocus={() => setSearchActive(true)}
-            onChange={e => { setQuery(e.target.value); setSearchActive(true) }}
-            onKeyDown={e => { if (e.key === 'Escape') { setSearchActive(false); e.currentTarget.blur() } }}
-          />
-          {query && (
-            <button className="search-clear" onClick={() => setQuery('')} data-tip={t.clear} aria-label={t.clear}>×</button>
-          )}
-        </div>
+        <SearchBox data={data} query={query} active={searchActive} summary={matchSummary}
+          onChange={setQuery} onActivate={() => setSearchActive(true)} onDeactivate={() => setSearchActive(false)} />
 
         <div className="layer-selector">
           <span className="layer-btn layer-fixed" data-tip={t.tipLayer1}>
@@ -208,7 +207,7 @@ export default function App() {
       <div className="main">
         {data ? (
           <FlowGraph data={data} overlays={overlays} cp={cpView} query={searchActive ? query : ''} onSelect={setSelected}
-            onCanvasClick={() => setSearchActive(false)} />
+            onCanvasClick={() => setSearchActive(false)} onMatchSummary={setMatchSummary} />
         ) : (
           <div className="graph-container">
             <div className="drop-overlay">
