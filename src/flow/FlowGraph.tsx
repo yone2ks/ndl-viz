@@ -77,6 +77,35 @@ function nodeSearchText(d: CyNodeData): string {
   return parts.filter(Boolean).join(' ').toLowerCase()
 }
 
+/**
+ * labels の検索 (`key:value`)。key がどれかの機器の labels のキーと一致するときだけ label の検索にする
+ * (IPv6 のアドレスなど、`:` を含むほかの検索を奪わないため)。value は部分一致で、空なら key を持つ機器すべて。
+ * 当たった機器に attaches_to で載る機器 (vSwitch・VM・コンテナ。何段でも) も含める (mlndl ADR-0030 D10:
+ * クラスタはホストの labels に書くので、ホストで引いて上の VM まで見せる)。label の検索でなければ null
+ */
+function labelMatches(data: TopologyData, q: string): Set<string> | null {
+  const i = q.indexOf(':')
+  if (i <= 0) return null
+  const key = q.slice(0, i).trim(), value = q.slice(i + 1).trim()
+  const devices = data.nodes.map(n => n.data as CyNodeData).filter(d => d.type === 'node')
+  const valueOf = (d: CyNodeData) =>
+    Object.entries(d.labels ?? {}).find(([k]) => k.toLowerCase() === key)?.[1]
+  if (!devices.some(d => valueOf(d) !== undefined)) return null
+  const hits = new Set(devices.filter(d => valueOf(d)?.toLowerCase().includes(value)).map(d => d.id))
+  const riders = new Map<string, string[]>()   // 載る先 → 載る機器
+  data.edges.forEach(e => {
+    const ed = e.data as unknown as CyEdgeData
+    if (ed.type !== 'attaches_to') return
+    if (!riders.has(ed.target)) riders.set(ed.target, [])
+    riders.get(ed.target)!.push(ed.source)
+  })
+  const stack = [...hits]
+  while (stack.length) {
+    (riders.get(stack.pop()!) ?? []).forEach(r => { if (!hits.has(r)) { hits.add(r); stack.push(r) } })
+  }
+  return hits
+}
+
 function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: Props) {
   const graph = useMemo(() => buildFlow(data), [data])
   const { setCenter, getZoom, fitView, setViewport, screenToFlowPosition } = useReactFlow()
@@ -90,10 +119,17 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: 
 
   // ── 検索マッチ ──
   const q = query.trim().toLowerCase()
-  const { matchedIds, bySite } = useMemo(() => {
+  const { matchedIds, fitAll } = useMemo(() => {
     const ids = new Set<string>()
-    if (!q) return { matchedIds: ids, bySite: false }
+    if (!q) return { matchedIds: ids, fitAll: false }
     const matchedNodes = new Set<string>()
+    // labels の検索 (`cluster:prod` など)。当たった群が全部入るように画面を合わせる
+    const byLabel = labelMatches(data, q)
+    if (byLabel) {
+      graph.nodes.forEach(n => { if (byLabel.has(n.id)) { ids.add(n.id); matchedNodes.add(n.id) } })
+      graph.edges.forEach(e => { if (matchedNodes.has(e.source) || matchedNodes.has(e.target)) ids.add(e.id) })
+      return { matchedIds: ids, fitAll: matchedNodes.size > 0 }
+    }
     graph.nodes.forEach(n => {
       if (nodeSearchText(n.data as unknown as CyNodeData).includes(q)) {
         ids.add(n.id); matchedNodes.add(n.id)
@@ -117,16 +153,16 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: 
         ids.add(e.id)
       }
     })
-    return { matchedIds: ids, bySite: bySite && matchedNodes.size > 0 }
-  }, [q, graph])
+    return { matchedIds: ids, fitAll: bySite && matchedNodes.size > 0 }
+  }, [q, graph, data])
 
-  // クエリ変更時、最初のマッチノードへセンタリング（サイトに当たったらサイト全体が入るようにする）
+  // クエリ変更時、最初のマッチノードへセンタリング（サイト・label に当たったら当たった機器が全部入るようにする）
   const [prevQ, setPrevQ] = useState(q)
   if (q !== prevQ) {
     setPrevQ(q)
     if (q) {
       const first = graph.nodes.find(n => matchedIds.has(n.id))
-      if (bySite) {
+      if (fitAll) {
         fitView({ ...FIT_VIEW, nodes: graph.nodes.filter(n => matchedIds.has(n.id)).map(n => ({ id: n.id })),
           duration: 400 })
       } else if (first) {
