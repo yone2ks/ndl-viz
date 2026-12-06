@@ -8,7 +8,7 @@
  */
 import { memo, useMemo, useState } from 'react'
 import { Panel, type Edge } from '@xyflow/react'
-import { linkStyle, OVERLAY_STYLE, type LineStyle } from './palette'
+import { linkStyle, ATTACHED_DASH, OVERLAY_STYLE, type LineStyle } from './palette'
 import { protocolLabel, sessionShown, type CpView } from './session'
 import { useT } from '../i18n'
 import type { CyEdgeData, OverlayKey } from '../types/topology'
@@ -32,7 +32,8 @@ export const FlowLegend = memo(function FlowLegend({ edges, overlays, cp }: Prop
     const data = edges.map(e => e.data as unknown as CyEdgeData)
     // L1: LAG、見た目が分かれる link_role、それ以外の link_role（まとめて 1 行）
     const l1: Row[] = []
-    const links = data.filter(d => d.type === 'link')
+    const links = data.filter(d => d.type === 'link' && !d.attached)
+    const attached = data.filter(d => d.type === 'link' && d.attached)
     if (links.some(d => d.lag_id)) l1.push({ key: 'lag', style: linkStyle('', true), label: 'LAG', lag: true })
     STYLED_ROLES.forEach(r => {
       if (links.some(d => !d.lag_id && d.link_role === r)) l1.push({ key: r, style: linkStyle(r, false), label: r })
@@ -40,6 +41,10 @@ export const FlowLegend = memo(function FlowLegend({ edges, overlays, cp }: Prop
     const rest = [...new Set(links.filter(d => !d.lag_id && !STYLED_ROLES.includes(d.link_role ?? ''))
       .map(d => d.link_role || t.legendNoRole))]
     if (rest.length) l1.push({ key: 'other', style: linkStyle('', false), label: rest.join(' · ') })
+    if (attached.length) {
+      const lag = attached.some(d => d.lag_id)
+      l1.push({ key: 'attached', style: { ...linkStyle('', lag), dash: ATTACHED_DASH }, label: t.legendAttached, lag })
+    }
 
     // オーバーレイ: 表示中の層のものだけ
     const other: Row[] = []

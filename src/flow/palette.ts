@@ -69,6 +69,9 @@ export function linkStyle(role: string, isLag: boolean): LineStyle {
   }
 }
 
+/** 載せた IF の線 (アップリンクがホストの vmnic に載る。mlndl ADR-0030) の破線 */
+export const ATTACHED_DASH = '7 4'
+
 /** オーバーレイの線の見た目 */
 export const OVERLAY_STYLE = {
   routing: { color: EDGE_COLOR.routing, dash: '8 4', width: 1.8 },

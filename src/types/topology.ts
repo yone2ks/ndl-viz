@@ -73,6 +73,11 @@ export interface CyNodeData {
   overlay_domains?: string[]
   /** type=node: この機器の LAG (mlndl ADR-0023。LAG は機器 1 台) */
   lags?: NodeLag[]
+  /**
+   * type=node: 別の L1 IF の上に載るこの機器の L1 IF (mlndl ADR-0030 D9)。
+   * vSwitch のアップリンクがホストの vmnic に載る、SR-IOV の VF が PF に載る、など
+   */
+  attached_interfaces?: AttachedInterface[]
   /** type=node: この機器のトンネル IF (ADR-0011 D6) */
   tunnels?: NodeTunnel[]
   /** type=node: この機器の BGP セッションすべて (相手がトポロジー外のものを含む。ADR-0010 D11) */
@@ -99,6 +104,13 @@ export interface NodeVlan {
 }
 
 /** 機器ノードの LAG。members はメンバーの L1 IF の name。lacp と min_links は書かれたときだけ (mlndl ADR-0028) */
+export interface AttachedInterface {
+  id: string
+  name?: string
+  /** 載る先の L1 IF。node は載る先の機器 (同じ機器のこともある) */
+  attaches_to: { interface: string; interface_name?: string; node?: string }
+}
+
 export interface NodeLag {
   id: string
   name?: string
@@ -178,6 +190,11 @@ export interface CyEdgeData {
   source_if?: string
   target_if?: string
   lag_id?: string
+  /**
+   * ndl-viz が足す線: source の L1 IF が target の L1 IF の上に載る (attached_interfaces から。mlndl ADR-0030)。
+   * ケーブルではない。source_if が載る IF、target_if が載る先の IF
+   */
+  attached?: boolean
   /** その端の L1 IF がメンバーの LAG。LAG は機器 1 台なので、両端が別々の LAG のメンバーになりうる (mlndl ADR-0023) */
   source_lag?: string
   target_lag?: string

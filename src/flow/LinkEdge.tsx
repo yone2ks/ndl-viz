@@ -8,7 +8,7 @@
 import { memo } from 'react'
 import { useInternalNode, useStore, EdgeLabelRenderer, type EdgeProps } from '@xyflow/react'
 import { edgeGeometry, arcGeometry } from './edgeGeometry'
-import { linkStyle } from './palette'
+import { linkStyle, ATTACHED_DASH } from './palette'
 import { useFlowCtx, lodOf, type Lod } from './FlowCtx'
 import { useT } from '../i18n'
 import type { CyEdgeData } from '../types/topology'
@@ -31,7 +31,10 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const arc = d.detour ? arcGeometry(sourceNode, targetNode, d.offsetIndex, d.offsetCount) : null
   const geo = arc ?? edgeGeometry(sourceNode, targetNode, d.offsetIndex, d.offsetCount)
   const isLag = !!d.lag_id
-  const { color, dash } = linkStyle(d.link_role ?? '', isLag)
+  const style = linkStyle(d.link_role ?? '', isLag)
+  // 載せた IF の線 (アップリンク → vmnic。mlndl ADR-0030) はケーブルではないので破線
+  const { color } = style
+  const dash = d.attached ? ATTACHED_DASH : style.dash
 
   // このリンクを通る VLAN レール（L2 overlay ON 時）。弧のリンクには並走させない（直線に沿って描くため）
   const rails = overlays.has('l2') && !arc ? (vlanOnLink.get(id) ?? []) : []
