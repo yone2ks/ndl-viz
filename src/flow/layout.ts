@@ -92,6 +92,8 @@ const SITE_GAP = 260
 const PROVIDER_ROW_GAP = 190
 /** 事業者網の箱どうしの間隔 */
 const PROVIDER_GAP = 60
+/** ホストに載る機器 (VM) どうしの横の間隔 */
+const RIDER_GAP = 40
 
 /** (node, IF) が VLAN のポートか。ポートが LAG なら、その端の LAG (source_lag / target_lag) で照合する（ADR-0013）*/
 function onPort(ports: Map<string, Set<string>> | undefined, node: string,
@@ -105,8 +107,22 @@ export function buildFlow(data: TopologyData): FlowGraphData {
   const l1Nodes = data.nodes
     .map(n => n.data as CyNodeData)
     .filter(nd => nd.type === 'node')
-  const allEdges = data.edges.map(e => e.data as CyEdgeData)
   const idSet = new Set(l1Nodes.map(n => n.id))
+  // ── 載せた IF (mlndl ADR-0030 D9): 別の機器の L1 IF に載る L1 IF (vSwitch のアップリンク → ホストの vmnic) を、
+  //    機器どうしの線として描く。ケーブルではないので attached を付けて破線にする。
+  //    同じ機器の中で載る IF (SR-IOV の VF → PF) は線にしない ──
+  const attachedEdges: CyEdgeData[] = l1Nodes.flatMap(nd => (nd.attached_interfaces ?? [])
+    .filter(a => a.attaches_to.node && a.attaches_to.node !== nd.id && idSet.has(a.attaches_to.node))
+    .map(a => {
+      const ifName = a.name ?? a.id
+      const lag = (nd.lags ?? []).find(l => l.members.includes(ifName))
+      return {
+        id: `attached:${a.id}`, source: nd.id, target: a.attaches_to.node!, layer: 'layer1', type: 'link' as const,
+        attached: true, source_if: ifName, target_if: a.attaches_to.interface_name ?? a.attaches_to.interface,
+        ...(lag ? { lag_id: lag.id, source_lag: lag.id } : {}),
+      }
+    }))
+  const allEdges = [...data.edges.map(e => e.data as CyEdgeData), ...attachedEdges]
   // オーバーレイのドメイン (mlndl ADR-0029)。VTEP のバッジと VXLAN の母線の札に名前を出す
   const overlayDomainLabel = new Map(data.nodes.map(n => n.data as CyNodeData)
     .filter(nd => nd.type === 'overlay_domain').map(nd => [nd.id, nd.label] as const))
@@ -117,17 +133,67 @@ export function buildFlow(data: TopologyData): FlowGraphData {
   const isProvider = (nd: CyNodeData) => nd.role === PROVIDER_NETWORK
   const l1Links = allEdges.filter(d =>
     d.type === 'link' && idSet.has(d.source) && idSet.has(d.target) && d.source !== d.target)
+  // ── 載る機器: attaches_to でホストに載り、ホストの上で閉じている機器 (ホストの上の vSwitch・VM・コンテナ)。
+  //    ホストのサイトに入れ、ホストの下に段を重ねて並べる (ホスト → vSwitch → VM。mlndl ADR-0030)。
+  //    載る機器になるのは、L1 リンク (載せた IF の線を含む) の相手がホストか同じホストに載る機器だけで、
+  //    ホストからそのつながりでたどれる機器と、L1 リンクを持たない機器。
+  //    ホストを介さずに機器どうしで組んだ網 (EVE-NG のラボのサーバーに載る機器) は載る機器にしない ──
+  const linked = new Set(l1Links.flatMap(d => [d.source, d.target]))
+  const providerIds = new Set(l1Nodes.filter(isProvider).map(nd => nd.id))
+  const linkAdj = new Map<string, Set<string>>()
+  l1Links.forEach(d => {
+    if (!linkAdj.has(d.source)) linkAdj.set(d.source, new Set())
+    if (!linkAdj.has(d.target)) linkAdj.set(d.target, new Set())
+    linkAdj.get(d.source)!.add(d.target)
+    linkAdj.get(d.target)!.add(d.source)
+  })
+  const hostOf = new Map<string, string>()
+  allEdges.forEach(d => {
+    if (d.type !== 'attaches_to' || !idSet.has(d.source) || !idSet.has(d.target)) return
+    if (!linked.has(d.target) || providerIds.has(d.target)) return
+    hostOf.set(d.source, d.target)
+  })
+  // ホストの外の機器とつながる候補を外す (外したことで閉じなくなる候補も外す)
+  for (let changed = true; changed;) {
+    changed = false
+    hostOf.forEach((host, id) => {
+      const ok = [...(linkAdj.get(id) ?? [])].every(n => n === host || hostOf.get(n) === host)
+      if (!ok) { hostOf.delete(id); changed = true }
+    })
+  }
+  // ホストからの段数 (ホストの 1 段下が 1)。L1 リンクを持たない機器は 1。ホストからたどれない機器は外す
+  const riderDepth = new Map<string, number>()
+  const riderParent = new Map<string, string>()
+  new Set(hostOf.values()).forEach(host => {
+    const queue = [host]
+    const depth = new Map([[host, 0]])
+    for (let i = 0; i < queue.length; i++) {
+      const cur = queue[i]
+      ;[...(linkAdj.get(cur) ?? [])].filter(n => hostOf.get(n) === host && !depth.has(n)).forEach(n => {
+        depth.set(n, depth.get(cur)! + 1)
+        riderParent.set(n, cur)
+        riderDepth.set(n, depth.get(n)!)
+        queue.push(n)
+      })
+    }
+  })
+  hostOf.forEach((host, id) => {
+    if (riderDepth.has(id)) return
+    if (linked.has(id)) { hostOf.delete(id); return }
+    riderDepth.set(id, 1)
+    riderParent.set(id, host)
+  })
   const siteOf = new Map<string, number>()
   const siteLabels: (string | null)[] = []
   const siteByName = new Map<string, number>()
   l1Nodes.forEach(nd => {
     const name = nd.labels?.site
-    if (!name || isProvider(nd)) return
+    if (!name || isProvider(nd) || hostOf.has(nd.id)) return
     if (!siteByName.has(name)) { siteByName.set(name, siteLabels.length); siteLabels.push(name) }
     siteOf.set(nd.id, siteByName.get(name)!)
   })
   const unsited = new Map<string, Set<string>>()   // labels.site のない機器 → そういう機器どうしの隣
-  l1Nodes.forEach(nd => { if (!siteOf.has(nd.id) && !isProvider(nd)) unsited.set(nd.id, new Set()) })
+  l1Nodes.forEach(nd => { if (!siteOf.has(nd.id) && !isProvider(nd) && !hostOf.has(nd.id)) unsited.set(nd.id, new Set()) })
   l1Links.forEach(d => {
     if (!unsited.has(d.source) || !unsited.has(d.target)) return
     unsited.get(d.source)!.add(d.target)
@@ -145,12 +211,15 @@ export function buildFlow(data: TopologyData): FlowGraphData {
       })
     }
   })
+  hostOf.forEach((host, id) => siteOf.set(id, siteOf.get(host)!))
   const siteCount = siteLabels.length
-  // 段とファブリックは同じサイトの中のリンクだけで決める（段の決め方はリンクの書き順を見ない。ADR-0006）
+  // 段とファブリックは同じサイトの中のリンクだけで決める（段の決め方はリンクの書き順を見ない。ADR-0006）。
+  // 載る機器のリンク (vSwitch ↔ VM、ホスト ↔ vSwitch) は入れない (載る機器は段とファブリックの外で並べる)
   const adjL1 = new Map<string, Set<string>>()
   siteOf.forEach((_, id) => adjL1.set(id, new Set()))
   l1Links.forEach(d => {
     if (!siteOf.has(d.source) || siteOf.get(d.source) !== siteOf.get(d.target)) return
+    if (hostOf.has(d.source) || hostOf.has(d.target)) return
     adjL1.get(d.source)!.add(d.target)
     adjL1.get(d.target)!.add(d.source)
   })
@@ -164,7 +233,7 @@ export function buildFlow(data: TopologyData): FlowGraphData {
   let offsetX = 0
 
   for (let si = 0; si < siteCount; si++) {
-    const siteIds = l1Nodes.filter(nd => siteOf.get(nd.id) === si).map(nd => nd.id)
+    const siteIds = l1Nodes.filter(nd => siteOf.get(nd.id) === si && !hostOf.has(nd.id)).map(nd => nd.id)
     const laid = layoutSite(siteIds, roleOf, adjL1, mlagClients)
     let siteW = 0
     siteIds.forEach(id => {
@@ -172,6 +241,27 @@ export function buildFlow(data: TopologyData): FlowGraphData {
       pos.set(id, { x: x + offsetX, y: 0 })
       tierOf.set(id, laid.tierOf.get(id)!)
       siteW = Math.max(siteW, x + CARD_W / 2)
+    })
+    // 載る機器: ホストからの段数だけ下に、親 (ホスト、または vSwitch) の真下へ寄せて重ならないよう並べる
+    //   (浅い段から。YAML の順は保つ)
+    const riderRows = new Map<number, { id: string; parent: string; w: number }[]>()
+    l1Nodes.forEach(nd => {
+      const host = hostOf.get(nd.id)
+      if (host == null || siteOf.get(nd.id) !== si) return
+      const depth = riderDepth.get(nd.id)!
+      if (!riderRows.has(depth)) riderRows.set(depth, [])
+      riderRows.get(depth)!.push({ id: nd.id, parent: riderParent.get(nd.id)!, w: CARD_W })
+    })
+    ;[...riderRows.keys()].sort((a, b) => a - b).forEach(depth => {
+      const row = riderRows.get(depth)!.map(r => ({ ...r, want: pos.get(r.parent)!.x - offsetX }))
+      const placed = spreadRow([...row].sort((a, b) => a.want - b.want), RIDER_GAP)
+      const shift = Math.max(0, -Math.min(...placed.map(p => p.x)))   // サイトの左端より左に出さない
+      placed.forEach(({ item, x }) => {
+        const cx = x + shift + CARD_W / 2
+        pos.set(item.id, { x: cx + offsetX, y: 0 })
+        tierOf.set(item.id, laid.tierOf.get(hostOf.get(item.id)!)! + depth)
+        siteW = Math.max(siteW, cx + CARD_W / 2)
+      })
     })
     sites.push({
       id: si, label: siteLabels[si],

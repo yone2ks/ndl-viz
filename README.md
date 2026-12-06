@@ -20,6 +20,7 @@
 | 見本 | 内容 |
 |---|---|
 | [sample.json](https://yone2ks.github.io/ndl-viz/?data=sample.json) | Spine-Leaf・EVPN / VXLAN・MLAG (Ethernet Segment)・eBGP。サーバー 2 台が leaf をまたいで同じ VLAN に |
+| [virtualized-dc.json](https://yone2ks.github.io/ndl-viz/?data=virtualized-dc.json) | ESXi 3 台と ToR 2 台 (MLAG) の仮想化 DC。冗長の組の FW 2 台が同じホストに載っていること、border への 1 本のリンクに 3 つの VRF のセッションが載っていることを、層をまたいで読む |
 | [multisite.json](https://yone2ks.github.io/ndl-viz/?data=multisite.json) | データセンター (EVPN / VXLAN・MLAG・border leaf) とキャンパスを WAN の eBGP でつないだ 2 サイト。テナントの VRF は VRF-lite で渡す |
 | [wan-sites.json](https://yone2ks.github.io/ndl-viz/?data=wan-sites.json) | 4 拠点とクラウドを、専用線・事業者網 (IP-VPN・広域イーサ・インターネット・閉域接続) でつないだ WAN |
 | [eveng-evpn.json](https://yone2ks.github.io/ndl-viz/?data=eveng-evpn.json) | EVE-NG で組んだ EVPN の学習ラボ |
@@ -52,6 +53,7 @@ python -m mlndl export --format cytoscape topology.yaml > public/topology.json
 ![Spine-Leaf の EVPN のトポロジーに Layer 2・Layer 3・制御プレーン (BGP) を重ねた画面](docs/images/overview.png)
 
 - サイト (`labels.site`) ごとに枠を描き、事業者網 (`role: provider-network`) は拠点の上に雲で描きます
+- ホストに `attaches_to` で載る機器 (vSwitch・VM・コンテナ) は、ホストの下に並べます。vSwitch と線でつながる VM はその vSwitch の下に置きます (mlndl ADR-0030)。vSwitch のアップリンクは、載る vmnic のホストへの破線で描きます
 - VLAN の札の VNI のタブを押すと、その VNI に参加する機器を 1 本の母線で結びます。オーバーレイのドメイン (`layer2.overlay_domains`) を書いた YAML では、ドメインごとに母線を分けます (EVPN Multi-Site なら、サイトの中の 2 本と DCI の 1 本。BGW には 2 本が下ります)
 - BGP / OSPF / IS-IS はセッション 1 本を 1 本の線で描きます。通り道が事業者網の bridge やトンネルなら、線の札に「… 経由」を添えます
 - 制御プレーンのボタンの ▾ で、出すプロトコル・BGP の AF・線を出す範囲 (すべて / 選んだ機器だけ) を選べます。最初は BGP だけを出し、選んだものはブラウザに覚えておきます
