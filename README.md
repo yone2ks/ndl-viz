@@ -59,7 +59,7 @@ python -m mlndl export --format cytoscape topology.yaml > public/topology.json
 - 制御プレーンのボタンの ▾ で、出すプロトコル・BGP の AF・線を出す範囲 (すべて / 選んだ機器だけ) を選べます。最初は BGP だけを出し、選んだものはブラウザに覚えておきます
 - 機器・リンク・セッションを選ぶと、右のパネルに MLNDL の値が出ます
 - 機器のカードを押すと隣の機器まで、VLAN の札を押すと札とポートを持つ機器まで画面に入れます。選んだカード・札をもう一度押すと近づいて中身を読める大きさにし、さらに押すと戻ります。ダブルクリックも同じように切り替わります
-- IP・ホスト名・VLAN・VRF・サイトで検索できます。`cluster:prod` のように `key:value` と書くと、機器の `labels` で引き、当たった機器とそこに `attaches_to` で載る機器 (vSwitch・VM など) を全部画面に入れます。value を空にすると、その key を持つ機器すべてです。表示は日本語と英語を切り替えられます
+- IP・ホスト名・VLAN・VRF・サイトで検索できます。IP は L3 IF のほか、VTEP・トンネル・トポロジー外の BGP の相手のアドレスでも引けます。ほかに当たるものがなければ `description` (回線 ID など) も見ます。`cluster:prod` のように `key:value` と書くと、機器の `labels` で引き、当たった機器とそこに `attaches_to` で載る機器 (vSwitch・VM など) を全部画面に入れます。value を空にすると、その key を持つ機器すべてです。表示は日本語と英語を切り替えられます
 
 ![機器を選び、LAG・VTEP・L3 IF・BGP のセッションをパネルで見る画面](docs/images/properties.png)
 

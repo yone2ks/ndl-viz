@@ -21,7 +21,7 @@ import { FlowCtx, type FlowCtxValue } from './FlowCtx'
 import { roleStyle } from './palette'
 import { l3Name } from './l3'
 import { edgeShown, type CpView } from './session'
-import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData } from '../types/topology'
+import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData, NodeVtep } from '../types/topology'
 import './flow.css'
 
 const nodeTypes: NodeTypes = { device: DeviceNode, vlan: VlanNode }
@@ -69,13 +69,24 @@ const FOCUS_MOVE_MS = 800
 
 /** ノード data から検索対象テキストを連結（小文字）*/
 function nodeSearchText(d: CyNodeData): string {
+  // vteps は type=node なら VTEP のオブジェクト、type=l2vni / l3vni なら VTEP の id
+  const vteps = (d.vteps ?? []).filter((v): v is NodeVtep => typeof v === 'object')
   const parts: (string | number | undefined)[] = [
-    d.id, d.label, d.role, d.subnet, d.gateway, d.vrf_name, d.vlan_id, d.vni, d.local_as,
+    d.id, d.label, d.role, d.device_type, d.subnet, d.gateway, d.vrf_name, d.vlan_id, d.vni, d.local_as,
     ...(d.vrfs ?? []), ...(d.vlans ?? []),
     ...(d.l3_interfaces ?? []).flatMap(e => [l3Name(e), e.ip, e.ipv6, e.vrf, e.attaches_to?.vlan]),
+    // VTEP のアドレス (共有の VTEP のアドレスは L3 IF の IP ではない。mlndl ADR-0014)
+    ...vteps.flatMap(v => [v.address, v.address_v6]),
+    // トンネル IF のアドレスと、トポロジー外の宛先 (mlndl ADR-0011 D6)
+    ...(d.tunnels ?? []).flatMap(t => [t.ip, t.ipv6, t.destination_ip]),
+    // トポロジー外の BGP の相手のアドレス (mlndl ADR-0010)
+    ...(d.bgp_sessions ?? []).map(b => b.peer.address),
   ]
   return parts.filter(Boolean).join(' ').toLowerCase()
 }
+
+/** description は、ほかの検索がどれも当たらないときだけ見る (回線 ID などを引くため。mlndl ADR-0017 D4)。表示するだけでパースはしない */
+const descOf = (d: { description?: string }) => (d.description ?? '').toLowerCase()
 
 /**
  * labels の検索 (`key:value`)。key がどれかの機器の labels のキーと一致するときだけ label の検索にする
@@ -118,52 +129,68 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: 
   }, [graph, fitView])
 
   // ── 検索マッチ ──
+  // 当たる順: (1) labels の key:value (2) 機器・VLAN・リンクの値 (3) サイトの名前 (4) description。
+  // 前の段で当たれば後の段は見ない (サイト名や補足の文に同じ語があっても、検索を広げすぎないため)。
+  // fitIds があれば、その機器が全部入るように画面を合わせる。なければ最初に当たった機器を真ん中にする
   const q = query.trim().toLowerCase()
-  const { matchedIds, fitAll } = useMemo(() => {
+  const { matchedIds, fitIds } = useMemo(() => {
     const ids = new Set<string>()
-    if (!q) return { matchedIds: ids, fitAll: false }
+    if (!q) return { matchedIds: ids, fitIds: null }
     const matchedNodes = new Set<string>()
-    // labels の検索 (`cluster:prod` など)。当たった群が全部入るように画面を合わせる
+    const withEdges = (extra: (ed: CyEdgeData) => boolean) => graph.edges.forEach(e => {
+      if (extra(e.data as unknown as CyEdgeData) || matchedNodes.has(e.source) || matchedNodes.has(e.target)) ids.add(e.id)
+    })
+    const hit = (id: string) => { ids.add(id); matchedNodes.add(id) }
+
+    // (1) labels の検索 (`cluster:prod` など)。当たった群が全部入るように画面を合わせる
     const byLabel = labelMatches(data, q)
     if (byLabel) {
-      graph.nodes.forEach(n => { if (byLabel.has(n.id)) { ids.add(n.id); matchedNodes.add(n.id) } })
-      graph.edges.forEach(e => { if (matchedNodes.has(e.source) || matchedNodes.has(e.target)) ids.add(e.id) })
-      return { matchedIds: ids, fitAll: matchedNodes.size > 0 }
+      graph.nodes.forEach(n => { if (byLabel.has(n.id)) hit(n.id) })
+      withEdges(() => false)
+      return { matchedIds: ids, fitIds: matchedNodes.size > 0 ? matchedNodes : null }
     }
-    graph.nodes.forEach(n => {
-      if (nodeSearchText(n.data as unknown as CyNodeData).includes(q)) {
-        ids.add(n.id); matchedNodes.add(n.id)
-      }
-    })
-    // サイトの名前（labels.site）は、機器や VLAN に直接当たらないときだけ見る。
-    // サイト名を含む機器名に当たったときに、サイトの全機器へ検索を広げないため
-    const bySite = matchedNodes.size === 0
-    if (bySite) {
-      graph.nodes.forEach(n => {
-        if (graph.sites[graph.siteIdOf.get(n.id) ?? -1]?.label?.toLowerCase().includes(q)) {
-          ids.add(n.id); matchedNodes.add(n.id)
-        }
-      })
-    }
-    graph.edges.forEach(e => {
-      const ed = e.data as unknown as CyEdgeData
-      const txt = [ed.source_if, ed.target_if, ed.link_speed, ed.label, ed.lag_id, ed.source_lag, ed.target_lag, ed.ethernet_segment]
+
+    // (2) 機器・VLAN の値と、リンクの値
+    graph.nodes.forEach(n => { if (nodeSearchText(n.data as unknown as CyNodeData).includes(q)) hit(n.id) })
+    const edgeText = (ed: CyEdgeData) =>
+      [ed.source_if, ed.target_if, ed.link_speed, ed.label, ed.lag_id, ed.source_lag, ed.target_lag, ed.ethernet_segment]
         .filter(Boolean).join(' ').toLowerCase()
-      if (txt.includes(q) || matchedNodes.has(e.source) || matchedNodes.has(e.target)) {
-        ids.add(e.id)
-      }
+    const edgeHit = graph.edges.some(e => edgeText(e.data as unknown as CyEdgeData).includes(q))
+    if (matchedNodes.size > 0 || edgeHit) {
+      withEdges(ed => edgeText(ed).includes(q))
+      if (matchedNodes.size > 0) return { matchedIds: ids, fitIds: null }
+      // リンクだけに当たったら (IF の名前など)、そのリンクの両端の機器が入るように画面を合わせる
+      const ends = new Set(graph.edges.filter(e => ids.has(e.id)).flatMap(e => [e.source, e.target]))
+      return { matchedIds: ids, fitIds: ends }
+    }
+
+    // (3) サイトの名前（labels.site）。サイトの全機器が入るように画面を合わせる
+    graph.nodes.forEach(n => {
+      if (graph.sites[graph.siteIdOf.get(n.id) ?? -1]?.label?.toLowerCase().includes(q)) hit(n.id)
     })
-    return { matchedIds: ids, fitAll: bySite && matchedNodes.size > 0 }
+    if (matchedNodes.size > 0) {
+      withEdges(() => false)
+      return { matchedIds: ids, fitIds: matchedNodes }
+    }
+
+    // (4) description。リンクに当たったら、両端の機器が入るように画面を合わせる (両端の機器自体は当たりにしない)
+    graph.nodes.forEach(n => { if (descOf(n.data as unknown as CyNodeData).includes(q)) hit(n.id) })
+    const fit = new Set(matchedNodes)
+    graph.edges.forEach(e => {
+      if (descOf(e.data as unknown as CyEdgeData).includes(q)) { ids.add(e.id); fit.add(e.source); fit.add(e.target) }
+    })
+    withEdges(() => false)
+    return { matchedIds: ids, fitIds: fit.size > 0 ? fit : null }
   }, [q, graph, data])
 
-  // クエリ変更時、最初のマッチノードへセンタリング（サイト・label に当たったら当たった機器が全部入るようにする）
+  // クエリ変更時、当たった所へ画面を動かす。凡例とプロパティの枠に隠れないよう、カードを押したときと同じ余白をあける
   const [prevQ, setPrevQ] = useState(q)
   if (q !== prevQ) {
     setPrevQ(q)
     if (q) {
       const first = graph.nodes.find(n => matchedIds.has(n.id))
-      if (fitAll) {
-        fitView({ ...FIT_VIEW, nodes: graph.nodes.filter(n => matchedIds.has(n.id)).map(n => ({ id: n.id })),
+      if (fitIds) {
+        fitView({ nodes: [...fitIds].map(id => ({ id })), padding: FOCUS_PADDING, maxZoom: FIT_VIEW.maxZoom,
           duration: 400 })
       } else if (first) {
         const w = first.measured?.width ?? 184, h = first.measured?.height ?? 92
