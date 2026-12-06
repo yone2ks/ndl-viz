@@ -36,7 +36,15 @@ interface Props {
   onSelect: (el: { data: CyNodeData | CyEdgeData } | null) => void
   /** ノード・エッジ・空白を押したとき（検索の強調を外すのに使う）*/
   onCanvasClick?: () => void
+  /** 検索で当たったものの数。検索語がなければ null */
+  onMatchSummary?: (s: MatchSummary | null) => void
 }
+
+/**
+ * 検索で当たったものの数 (検索欄に出す)。devices は検索語で当たった機器、riders は label の検索で
+ * 当たった機器に載るので含めた機器、links は検索語で直接当たったリンク (当たった機器につながるだけのリンクは数えない)
+ */
+export interface MatchSummary { devices: number; riders: number; vlans: number; links: number }
 
 /**
  * VRF の中身: その VRF の SVI を持つ VLAN、その VRF の L3 IF を持つ機器、その VRF の L3VNI。
@@ -58,6 +66,11 @@ const FIT_VIEW = { padding: 0.22, maxZoom: 1.0 }
 const FOCUS_PAD = { top: 70, bottom: 70, left: 170, right: 340 } as const
 const FOCUS_PADDING = { top: `${FOCUS_PAD.top}px`, bottom: `${FOCUS_PAD.bottom}px`,
   left: `${FOCUS_PAD.left}px`, right: `${FOCUS_PAD.right}px` } as const
+/**
+ * 検索で当たった所へ画面を合わせるときの余白。左は凡例の分をあける。
+ * 右はプロパティの枠が開いていないことが多いので、FOCUS_PADDING ほどあけない (狭い窓で小さくなりすぎないように)
+ */
+const SEARCH_PADDING = { ...FOCUS_PADDING, right: '70px' } as const
 /** VLAN の札を押して、札とポートを持つ機器まで見せるときの余白。札の下に開くカードが入るよう、下を多くあける */
 const VLAN_FOCUS_PADDING = { ...FOCUS_PADDING, bottom: '240px' } as const
 /** 選んだカードをもう一度押して近づくときの拡大の上限 (カードの小さな文字が読める大きさ) */
@@ -92,9 +105,10 @@ const descOf = (d: { description?: string }) => (d.description ?? '').toLowerCas
  * labels の検索 (`key:value`)。key がどれかの機器の labels のキーと一致するときだけ label の検索にする
  * (IPv6 のアドレスなど、`:` を含むほかの検索を奪わないため)。value は部分一致で、空なら key を持つ機器すべて。
  * 当たった機器に attaches_to で載る機器 (vSwitch・VM・コンテナ。何段でも) も含める (mlndl ADR-0030 D10:
- * クラスタはホストの labels に書くので、ホストで引いて上の VM まで見せる)。label の検索でなければ null
+ * クラスタはホストの labels に書くので、ホストで引いて上の VM まで見せる)。label の検索でなければ null。
+ * direct は key:value で当たった機器、all は載る機器も含めたもの
  */
-function labelMatches(data: TopologyData, q: string): Set<string> | null {
+function labelMatches(data: TopologyData, q: string): { direct: Set<string>; all: Set<string> } | null {
   const i = q.indexOf(':')
   if (i <= 0) return null
   const key = q.slice(0, i).trim(), value = q.slice(i + 1).trim()
@@ -102,7 +116,8 @@ function labelMatches(data: TopologyData, q: string): Set<string> | null {
   const valueOf = (d: CyNodeData) =>
     Object.entries(d.labels ?? {}).find(([k]) => k.toLowerCase() === key)?.[1]
   if (!devices.some(d => valueOf(d) !== undefined)) return null
-  const hits = new Set(devices.filter(d => valueOf(d)?.toLowerCase().includes(value)).map(d => d.id))
+  const direct = new Set(devices.filter(d => valueOf(d)?.toLowerCase().includes(value)).map(d => d.id))
+  const hits = new Set(direct)
   const riders = new Map<string, string[]>()   // 載る先 → 載る機器
   data.edges.forEach(e => {
     const ed = e.data as unknown as CyEdgeData
@@ -114,28 +129,23 @@ function labelMatches(data: TopologyData, q: string): Set<string> | null {
   while (stack.length) {
     (riders.get(stack.pop()!) ?? []).forEach(r => { if (!hits.has(r)) { hits.add(r); stack.push(r) } })
   }
-  return hits
+  return { direct, all: hits }
 }
 
-function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: Props) {
+function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, onMatchSummary }: Props) {
   const graph = useMemo(() => buildFlow(data), [data])
   const { setCenter, getZoom, fitView, setViewport, screenToFlowPosition } = useReactFlow()
   const store = useStoreApi()
-
-  // graph が変わるたびにノード測定完了後に fitView を再実行
-  useEffect(() => {
-    const timer = setTimeout(() => fitView({ ...FIT_VIEW, duration: 0 }), 50)
-    return () => clearTimeout(timer)
-  }, [graph, fitView])
 
   // ── 検索マッチ ──
   // 当たる順: (1) labels の key:value (2) 機器・VLAN・リンクの値 (3) サイトの名前 (4) description。
   // 前の段で当たれば後の段は見ない (サイト名や補足の文に同じ語があっても、検索を広げすぎないため)。
   // fitIds があれば、その機器が全部入るように画面を合わせる。なければ最初に当たった機器を真ん中にする
   const q = query.trim().toLowerCase()
-  const { matchedIds, fitIds } = useMemo(() => {
+  const { matchedIds, fitIds, riders, linkHits } = useMemo(() => {
     const ids = new Set<string>()
-    if (!q) return { matchedIds: ids, fitIds: null }
+    const none = new Set<string>()
+    if (!q) return { matchedIds: ids, fitIds: null, riders: none, linkHits: none }
     const matchedNodes = new Set<string>()
     const withEdges = (extra: (ed: CyEdgeData) => boolean) => graph.edges.forEach(e => {
       if (extra(e.data as unknown as CyEdgeData) || matchedNodes.has(e.source) || matchedNodes.has(e.target)) ids.add(e.id)
@@ -145,9 +155,10 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: 
     // (1) labels の検索 (`cluster:prod` など)。当たった群が全部入るように画面を合わせる
     const byLabel = labelMatches(data, q)
     if (byLabel) {
-      graph.nodes.forEach(n => { if (byLabel.has(n.id)) hit(n.id) })
+      graph.nodes.forEach(n => { if (byLabel.all.has(n.id)) hit(n.id) })
       withEdges(() => false)
-      return { matchedIds: ids, fitIds: matchedNodes.size > 0 ? matchedNodes : null }
+      const riders = new Set([...matchedNodes].filter(id => !byLabel.direct.has(id)))
+      return { matchedIds: ids, fitIds: matchedNodes.size > 0 ? matchedNodes : null, riders, linkHits: none }
     }
 
     // (2) 機器・VLAN の値と、リンクの値
@@ -158,10 +169,11 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: 
     const edgeHit = graph.edges.some(e => edgeText(e.data as unknown as CyEdgeData).includes(q))
     if (matchedNodes.size > 0 || edgeHit) {
       withEdges(ed => edgeText(ed).includes(q))
-      if (matchedNodes.size > 0) return { matchedIds: ids, fitIds: null }
+      const linkHits = new Set(graph.edges.filter(e => edgeText(e.data as unknown as CyEdgeData).includes(q)).map(e => e.id))
+      if (matchedNodes.size > 0) return { matchedIds: ids, fitIds: null, riders: none, linkHits }
       // リンクだけに当たったら (IF の名前など)、そのリンクの両端の機器が入るように画面を合わせる
       const ends = new Set(graph.edges.filter(e => ids.has(e.id)).flatMap(e => [e.source, e.target]))
-      return { matchedIds: ids, fitIds: ends }
+      return { matchedIds: ids, fitIds: ends, riders: none, linkHits }
     }
 
     // (3) サイトの名前（labels.site）。サイトの全機器が入るように画面を合わせる
@@ -170,34 +182,67 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick }: 
     })
     if (matchedNodes.size > 0) {
       withEdges(() => false)
-      return { matchedIds: ids, fitIds: matchedNodes }
+      return { matchedIds: ids, fitIds: matchedNodes, riders: none, linkHits: none }
     }
 
     // (4) description。リンクに当たったら、両端の機器が入るように画面を合わせる (両端の機器自体は当たりにしない)
     graph.nodes.forEach(n => { if (descOf(n.data as unknown as CyNodeData).includes(q)) hit(n.id) })
     const fit = new Set(matchedNodes)
+    const linkHits = new Set<string>()
     graph.edges.forEach(e => {
-      if (descOf(e.data as unknown as CyEdgeData).includes(q)) { ids.add(e.id); fit.add(e.source); fit.add(e.target) }
+      if (descOf(e.data as unknown as CyEdgeData).includes(q)) {
+        ids.add(e.id); linkHits.add(e.id); fit.add(e.source); fit.add(e.target)
+      }
     })
     withEdges(() => false)
-    return { matchedIds: ids, fitIds: fit.size > 0 ? fit : null }
+    return { matchedIds: ids, fitIds: fit.size > 0 ? fit : null, riders: none, linkHits }
   }, [q, graph, data])
 
-  // クエリ変更時、当たった所へ画面を動かす。凡例とプロパティの枠に隠れないよう、カードを押したときと同じ余白をあける
+  // 検索欄に出す数。機器と VLAN の札は当たったカード、リンクは検索語で直接当たった L1 リンク
+  const summary = useMemo<MatchSummary | null>(() => {
+    if (!q) return null
+    const hitNodes = graph.nodes.filter(n => matchedIds.has(n.id))
+    return {
+      devices: hitNodes.filter(n => n.type === 'device' && !riders.has(n.id)).length,
+      riders: riders.size,
+      vlans: hitNodes.filter(n => n.type === 'vlan').length,
+      // 載せた IF の破線 (アップリンク → vmnic) はケーブルではないので数えない
+      links: graph.edges.filter(e => linkHits.has(e.id) && e.type === 'link' && !(e.data as unknown as CyEdgeData).attached).length,
+    }
+  }, [q, graph, matchedIds, riders, linkHits])
+  useEffect(() => { onMatchSummary?.(summary) }, [summary, onMatchSummary])
+
+  // 当たった所へ画面を動かす。凡例に隠れないよう余白をあける。
+  // 当たったものがなければ false
+  const goToMatches = (duration: number): boolean => {
+    const first = graph.nodes.find(n => matchedIds.has(n.id))
+    if (fitIds) {
+      fitView({ nodes: [...fitIds].map(id => ({ id })), padding: SEARCH_PADDING, maxZoom: FIT_VIEW.maxZoom, duration })
+    } else if (first) {
+      const w = first.measured?.width ?? 184, h = first.measured?.height ?? 92
+      setCenter(first.position.x + w / 2, first.position.y + h / 2, { zoom: Math.max(getZoom(), 1.0), duration })
+    } else {
+      return false
+    }
+    return true
+  }
+  // 図を描き直したとき (URL の ?q= で開いたときなど) にも使うので、最新のものを ref に置く
+  const goToMatchesRef = useRef(goToMatches)
+  useEffect(() => { goToMatchesRef.current = goToMatches })
+
+  // graph が変わるたびにノード測定完了後に fitView を再実行。検索語があれば (URL の ?q= で開いたときなど)、当たった所へ動かす
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!goToMatchesRef.current(0)) fitView({ ...FIT_VIEW, duration: 0 })
+    }, 50)
+    return () => clearTimeout(timer)
+  }, [graph, fitView])
+
+  // クエリ変更時、当たった所へ画面を動かす
   const [prevQ, setPrevQ] = useState(q)
   if (q !== prevQ) {
     setPrevQ(q)
-    if (q) {
-      const first = graph.nodes.find(n => matchedIds.has(n.id))
-      if (fitIds) {
-        fitView({ nodes: [...fitIds].map(id => ({ id })), padding: FOCUS_PADDING, maxZoom: FIT_VIEW.maxZoom,
-          duration: 400 })
-      } else if (first) {
-        const w = first.measured?.width ?? 184, h = first.measured?.height ?? 92
-        setCenter(first.position.x + w / 2, first.position.y + h / 2,
-          { zoom: Math.max(getZoom(), 1.0), duration: 400 })
-      }
-    }
+    if (q) goToMatches(400)
   }
 
   // ノード位置はドラッグ可能にするためローカル state で管理
