@@ -20,6 +20,7 @@ import { FlowLegend } from './FlowLegend'
 import { FlowCtx, type FlowCtxValue } from './FlowCtx'
 import { roleStyle } from './palette'
 import { l3Name } from './l3'
+import { labelValues, frameAxisKeys, frameColor } from './labels'
 import { edgeShown, type CpView } from './session'
 import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData, NodeVtep } from '../types/topology'
 import './flow.css'
@@ -58,6 +59,15 @@ function vrfMembers(data: TopologyData, vrf: string) {
   const devices = all.filter(d => d.type === 'node' && (d.vrfs ?? []).includes(vrf)).map(d => d.id)
   const l3vnis = all.filter(d => d.type === 'l3vni' && d.vrf === vrf).map(d => d.id)
   return { vlans, devices, l3vnis }
+}
+
+/** 枠を描く labels の軸 (凡例で選ぶ)。前に選んだものを覚えておく */
+const FRAME_AXIS_KEY = 'ndl-viz.frame-axis'
+function loadFrameAxis(): string | null {
+  try { return localStorage.getItem(FRAME_AXIS_KEY) } catch { return null }
+}
+function saveFrameAxis(k: string | null): void {
+  try { if (k) localStorage.setItem(FRAME_AXIS_KEY, k); else localStorage.removeItem(FRAME_AXIS_KEY) } catch { /* 保存できなくても動く */ }
 }
 
 /** 毎回同じオブジェクトを渡す（新しいオブジェクトを渡すと、fitView() に渡した nodes が描画のたびに上書きされる）*/
@@ -104,36 +114,38 @@ const descOf = (d: { description?: string }) => (d.description ?? '').toLowerCas
 /**
  * labels の検索 (`key:value`)。key がどれかの機器の labels のキーと一致するときだけ label の検索にする
  * (IPv6 のアドレスなど、`:` を含むほかの検索を奪わないため)。value は部分一致で、空なら key を持つ機器すべて。
- * 当たった機器に attaches_to で載る機器 (vSwitch・VM・コンテナ。何段でも) も含める (mlndl ADR-0030 D10:
- * クラスタはホストの labels に書くので、ホストで引いて上の VM まで見せる)。label の検索でなければ null。
- * direct は key:value で当たった機器、all は載る機器も含めたもの
+ * 障害軸と cluster は、ホストの値を載る機器 (vSwitch・VM・コンテナ) にも広げて引く (labels.ts。mlndl ADR-0030 D10:
+ * クラスタはホストの labels に書くので、ホストで引いて上の VM まで見せる)。tenant などほかの軸は機器自身の値だけ。
+ * label の検索でなければ null。direct は機器自身の値で当たった機器、all は載る機器も含めたもの
  */
 function labelMatches(data: TopologyData, q: string): { direct: Set<string>; all: Set<string> } | null {
   const i = q.indexOf(':')
   if (i <= 0) return null
   const key = q.slice(0, i).trim(), value = q.slice(i + 1).trim()
-  const devices = data.nodes.map(n => n.data as CyNodeData).filter(d => d.type === 'node')
-  const valueOf = (d: CyNodeData) =>
-    Object.entries(d.labels ?? {}).find(([k]) => k.toLowerCase() === key)?.[1]
-  if (!devices.some(d => valueOf(d) !== undefined)) return null
-  const direct = new Set(devices.filter(d => valueOf(d)?.toLowerCase().includes(value)).map(d => d.id))
-  const hits = new Set(direct)
-  const riders = new Map<string, string[]>()   // 載る先 → 載る機器
-  data.edges.forEach(e => {
-    const ed = e.data as unknown as CyEdgeData
-    if (ed.type !== 'attaches_to') return
-    if (!riders.has(ed.target)) riders.set(ed.target, [])
-    riders.get(ed.target)!.push(ed.source)
-  })
-  const stack = [...hits]
-  while (stack.length) {
-    (riders.get(stack.pop()!) ?? []).forEach(r => { if (!hits.has(r)) { hits.add(r); stack.push(r) } })
-  }
-  return { direct, all: hits }
+  const realKey = data.nodes.map(n => n.data as CyNodeData).filter(d => d.type === 'node')
+    .flatMap(d => Object.keys(d.labels ?? {})).find(k => k.toLowerCase() === key)
+  if (realKey == null) return null
+  const { own, all } = labelValues(data, realKey)
+  const hit = (m: Map<string, string>) => new Set([...m].filter(([, v]) => v.toLowerCase().includes(value)).map(([id]) => id))
+  return { direct: hit(own), all: hit(all) }
 }
 
 function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, onMatchSummary }: Props) {
   const graph = useMemo(() => buildFlow(data), [data])
+
+  // ── labels の軸の枠 (サイトの枠のほかに、選んだ軸の値ごとに同じ色の枠で囲む)。並べ方は変えない ──
+  const axisKeys = useMemo(() => frameAxisKeys(data), [data])
+  const [frameAxis, setFrameAxis] = useState<string | null>(loadFrameAxis)
+  const axis = frameAxis && axisKeys.includes(frameAxis) ? frameAxis : null
+  const axisGroups = useMemo(() => {
+    if (!axis) return []
+    const { all } = labelValues(data, axis)
+    const values = [...new Set(all.values())].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    return values.map((value, i) => ({
+      value, color: frameColor(i), ids: [...all].filter(([, v]) => v === value).map(([id]) => id),
+    }))
+  }, [data, axis])
+  const chooseAxis = useCallback((k: string | null) => { setFrameAxis(k); saveFrameAxis(k) }, [])
   const { setCenter, getZoom, fitView, setViewport, screenToFlowPosition } = useReactFlow()
   const store = useStoreApi()
 
@@ -450,9 +462,11 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
         <Background variant={BackgroundVariant.Dots} gap={26} size={1.2}
           color="rgba(148,163,184,0.14)" />
         <GraphOverlays tiers={graph.tiers} sites={graph.sites} segmentFrames={graph.segmentFrames}
-          siteIdOf={graph.siteIdOf} cardHeights={graph.cardHeights} graphW={graphWOf(graph.graphW)} />
+          siteIdOf={graph.siteIdOf} cardHeights={graph.cardHeights} graphW={graphWOf(graph.graphW)}
+          axisKey={axis} axisGroups={axisGroups} />
         <VxlanTunnels />
-        <FlowLegend edges={graph.edges} overlays={overlays} cp={cp} />
+        <FlowLegend edges={graph.edges} overlays={overlays} cp={cp}
+          axisKeys={axisKeys} axis={axis} axisGroups={axisGroups} onAxis={chooseAxis} />
         <MiniMap
           pannable zoomable
           className="flow-minimap"

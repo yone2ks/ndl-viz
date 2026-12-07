@@ -5,6 +5,7 @@
  * （link_role・routing_adjacencies の type 等）をそのまま出す。
  * セッションの行は、制御プレーンのボタンの ▾ で選んだプロトコル・AF のものだけ。凡例は線の見方を示すだけで、
  * 出し入れはボタンの ▾ でする。
+ * 下に、labels の軸の枠を選ぶ欄を置く (機器に labels があるときだけ)。選んだ軸の値と枠の色を並べる。
  */
 import { memo, useMemo, useState } from 'react'
 import { Panel, type Edge } from '@xyflow/react'
@@ -12,6 +13,7 @@ import { linkStyle, ATTACHED_DASH, OVERLAY_STYLE, type LineStyle } from './palet
 import { protocolLabel, sessionShown, type CpView } from './session'
 import { useT } from '../i18n'
 import type { CyEdgeData, OverlayKey } from '../types/topology'
+import type { AxisGroup } from './GraphOverlays'
 
 /** linkStyle で見た目が分かれる link_role。ほかの値は 1 行にまとめて名前を並べる */
 const STYLED_ROLES = ['underlay', 'peer-link', 'management']
@@ -22,9 +24,14 @@ interface Props {
   edges: Edge[]
   overlays: Set<OverlayKey>
   cp: CpView
+  /** 枠の軸の候補 (機器の labels のキー。site を除く) と、選んだ軸・その値ごとの色 */
+  axisKeys: string[]
+  axis: string | null
+  axisGroups: AxisGroup[]
+  onAxis: (k: string | null) => void
 }
 
-export const FlowLegend = memo(function FlowLegend({ edges, overlays, cp }: Props) {
+export const FlowLegend = memo(function FlowLegend({ edges, overlays, cp, axisKeys, axis, axisGroups, onAxis }: Props) {
   const t = useT()
   const [open, setOpen] = useState(true)
 
@@ -85,6 +92,26 @@ export const FlowLegend = memo(function FlowLegend({ edges, overlays, cp }: Prop
               <span>{r.label}</span>
             </div>
           ))}
+          {axisKeys.length > 0 && (
+            <div className="legend-axis">
+              <label className="legend-axis-head">
+                <span>{t.frameAxis}</span>
+                <select value={axis ?? ''} onChange={e => onAxis(e.target.value || null)}>
+                  <option value="">{t.frameAxisNone}</option>
+                  {axisKeys.map(k => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </label>
+              {axisGroups.map(g => (
+                <div key={g.value} className="legend-row">
+                  <svg width="30" height="12" aria-hidden="true">
+                    <rect x="3" y="1" width="24" height="10" rx="3" fill={g.color} fillOpacity="0.1"
+                      stroke={g.color} strokeDasharray="4 3" />
+                  </svg>
+                  <span>{g.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </Panel>

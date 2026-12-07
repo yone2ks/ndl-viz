@@ -226,6 +226,8 @@ export function buildFlow(data: TopologyData): FlowGraphData {
 
   // ── サイトごとに段とファブリックを決めて配置 → 横並びに配置 ──
   const roleOf = new Map(l1Nodes.map(nd => [nd.id, nd.role ?? '']))
+  // ラック (labels.rack)。サイトの中で同じラックの機器を隣どうしに並べる
+  const rackOf = new Map(l1Nodes.filter(nd => nd.labels?.rack != null).map(nd => [nd.id, nd.labels!.rack]))
   const mlagClients = findMlagClients(allEdges)
   const pos = new Map<string, { x: number; y: number }>()   // 全体中心座標（y は段の位置が決まってから入れる）
   const tierOf = new Map<string, number>()
@@ -234,7 +236,7 @@ export function buildFlow(data: TopologyData): FlowGraphData {
 
   for (let si = 0; si < siteCount; si++) {
     const siteIds = l1Nodes.filter(nd => siteOf.get(nd.id) === si && !hostOf.has(nd.id)).map(nd => nd.id)
-    const laid = layoutSite(siteIds, roleOf, adjL1, mlagClients)
+    const laid = layoutSite(siteIds, roleOf, adjL1, mlagClients, rackOf)
     let siteW = 0
     siteIds.forEach(id => {
       const x = laid.x.get(id)!
@@ -867,7 +869,7 @@ function reorderRow(row: string[], order: string[], x: Map<string, number>): boo
  * （左なら負、右なら正、なければ 0）。
  */
 function layoutFabric(ids: string[], tierOf: Map<string, number>, adj: Adj,
-  side: (id: string) => number): Map<string, number> {
+  side: (id: string) => number, rackOf: Map<string, string>): Map<string, number> {
   const set = new Set(ids)
   const below = (id: string) => [...adj.get(id)!].filter(n => set.has(n) && tierOf.get(n) === tierOf.get(id)! + 1)
   const above = (id: string) => [...adj.get(id)!].filter(n => set.has(n) && tierOf.get(n) === tierOf.get(id)! - 1)
@@ -892,21 +894,48 @@ function layoutFabric(ids: string[], tierOf: Map<string, number>, adj: Adj,
 
   // ファブリック間のリンクを持つ機器を、相手のファブリックに面した端へ寄せる。
   // 並びが変わった段より下は、1 つ上の段の相手の平均の位置に置き直す（子が親についていく）
+  const underParents = (row: string[]) => {
+    const want = (id: string) => {
+      const ps = above(id)
+      return ps.length ? ps.reduce((s, p) => s + x.get(p)!, 0) / ps.length : x.get(id)!
+    }
+    const items = row.map(id => ({ id, want: want(id), w: NODE_PITCH }))
+      .sort((a, b) => a.want - b.want || x.get(a.id)! - x.get(b.id)!)
+    spreadRow(items, 0).forEach(({ item, x: left }) => x.set(item.id, left + NODE_PITCH / 2))
+    row.sort((a, b) => x.get(a)! - x.get(b)!)
+  }
   let changed = false
   rowsOf(ids, tierOf, x).forEach(row => {
-    if (changed) {
-      const want = (id: string) => {
-        const ps = above(id)
-        return ps.length ? ps.reduce((s, p) => s + x.get(p)!, 0) / ps.length : x.get(id)!
-      }
-      const items = row.map(id => ({ id, want: want(id), w: NODE_PITCH }))
-        .sort((a, b) => a.want - b.want || x.get(a.id)! - x.get(b.id)!)
-      spreadRow(items, 0).forEach(({ item, x: left }) => x.set(item.id, left + NODE_PITCH / 2))
-      row.sort((a, b) => x.get(a)! - x.get(b)!)
-    }
+    if (changed) underParents(row)
     const order = [...row.filter(id => side(id) < 0), ...row.filter(id => side(id) === 0), ...row.filter(id => side(id) > 0)]
     if (reorderRow(row, order, x)) changed = true
   })
+
+  // ラック (labels.rack) が同じ機器を、同じ段の中で隣どうしにする。ラックの左右の順は全部の段で同じにする
+  // (ラックの機器の今の位置の平均の順。同じなら名前の順)。ラックを縦の帯にはしない: 帯で幅を取ると、
+  // 別のラックにある spine が真ん中から外れ、全 leaf への線が端から斜めに走る。ラックのない機器は縛らない。
+  // 並びが変わった段より下は、1 つ上の段の相手の平均の位置に置き直してから並べる
+  if (ids.some(id => rackOf.has(id))) {
+    const sum = new Map<string, { s: number; n: number }>()
+    ids.forEach(id => {
+      const r = rackOf.get(id)
+      if (r == null) return
+      const a = sum.get(r) ?? { s: 0, n: 0 }
+      sum.set(r, { s: a.s + x.get(id)!, n: a.n + 1 })
+    })
+    const rackX = new Map([...sum].map(([r, a]) => [r, a.s / a.n]))
+    const keyOf = (id: string) => {
+      const r = rackOf.get(id)
+      return r == null ? x.get(id)! : rackX.get(r)!
+    }
+    let moved = false
+    rowsOf(ids, tierOf, x).forEach(row => {
+      if (moved) underParents(row)
+      const order = [...row].sort((a, b) => keyOf(a) - keyOf(b)
+        || (rackOf.get(a) ?? '').localeCompare(rackOf.get(b) ?? '') || x.get(a)! - x.get(b)!)
+      if (reorderRow(row, order, x)) moved = true
+    })
+  }
 
   // 下の段から順に、上の段を下の段の幅に広げる。下の段の相手の組が同じ機器（同じ leaf につながる spine）は
   // その相手の幅に均等に並べ、1 台なら相手の真ん中に置く。下に相手がない機器は今の位置のまま
@@ -959,7 +988,8 @@ function fabricOrder(n: number, weight: (a: number, b: number) => number): numbe
  * 段はロール・端末から決め（siteTiers）、ファブリックごとに並べてから横に並べる。
  * ファブリックどうしは、つながる相手に border を向けて隣り合わせる。
  */
-function layoutSite(ids: string[], roleOf: Map<string, string>, adj: Adj, mlagClients: Set<string>) {
+function layoutSite(ids: string[], roleOf: Map<string, string>, adj: Adj, mlagClients: Set<string>,
+  rackOf: Map<string, string>) {
   const tierOf = siteTiers(ids, roleOf, adj, mlagClients)
   const fabricOf = siteFabrics(ids, tierOf, adj)
   const nFabric = Math.max(...ids.map(id => fabricOf.get(id)!)) + 1
@@ -976,7 +1006,7 @@ function layoutSite(ids: string[], roleOf: Map<string, string>, adj: Adj, mlagCl
   const pos = new Map<string, number>()
   let cursor = 0
   order.forEach(f => {
-    const x = layoutFabric(members[f], tierOf, adj, side)
+    const x = layoutFabric(members[f], tierOf, adj, side, rackOf)
     const left = Math.min(...members[f].map(id => x.get(id)!)) - CARD_W / 2
     let right = cursor
     members[f].forEach(id => {

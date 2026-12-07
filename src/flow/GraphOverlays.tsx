@@ -5,7 +5,7 @@
  * サイトの枠は、属する機器と VLAN の札の今の位置から求める（動かしたノードを含むように広がる）。
  * カードの高さは拡大率で変わるので、測った高さではなく見積もりの高さで囲む（拡大しても枠が動かない）。
  */
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { ViewportPortal, useNodes, type Node } from '@xyflow/react'
 import { useFlowCtx } from './FlowCtx'
 import { CARD_W, CARD_H, VLAN_PILL_H, type TierInfo, type SiteInfo, type SegmentFrame } from './layout'
@@ -17,7 +17,43 @@ interface Props {
   siteIdOf: Map<string, number>
   cardHeights: Map<string, number>
   graphW: number
+  /** 枠を描く labels の軸と、値ごとの機器 (なければ描かない) */
+  axisKey: string | null
+  axisGroups: AxisGroup[]
 }
+
+export interface AxisGroup { value: string; color: string; ids: string[] }
+
+interface Box { x1: number; y1: number; x2: number; y2: number }
+
+/**
+ * 同じ値の機器を囲む枠。ほかの機器のカードにかからないよう、必要なら同じ値でも枠を分ける。
+ * 近い枠どうしから順に、合わせた四角 (余白 pad を含む) がほかの機器のカードにかからなければ 1 つにする
+ */
+function framePieces(members: Box[], others: Box[], pad: number): Box[] {
+  const pieces = members.map(b => ({ ...b }))
+  const union = (a: Box, b: Box): Box =>
+    ({ x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1), x2: Math.max(a.x2, b.x2), y2: Math.max(a.y2, b.y2) })
+  const clear = (u: Box) => !others.some(o =>
+    o.x1 < u.x2 + pad && o.x2 > u.x1 - pad && o.y1 < u.y2 + pad && o.y2 > u.y1 - pad)
+  const gap = (a: Box, b: Box) =>
+    Math.max(0, a.x1 - b.x2, b.x1 - a.x2) + Math.max(0, a.y1 - b.y2, b.y1 - a.y2)
+  for (;;) {
+    let best: [number, number] | null = null, bestGap = Infinity
+    for (let i = 0; i < pieces.length; i++) {
+      for (let j = i + 1; j < pieces.length; j++) {
+        const g = gap(pieces[i], pieces[j])
+        if (g < bestGap && clear(union(pieces[i], pieces[j]))) { best = [i, j]; bestGap = g }
+      }
+    }
+    if (!best) return pieces
+    pieces[best[0]] = union(pieces[best[0]], pieces[best[1]])
+    pieces.splice(best[1], 1)
+  }
+}
+
+/** labels の軸の枠の余白 (Ethernet Segment の枠 26 より内側に描く) */
+const AXIS_PAD = 14
 
 /** サイトの上の余白（最上段のカードの上端からサイトの yTop まで）*/
 const SITE_TOP = 40
@@ -29,7 +65,8 @@ function nodeBox(n: Node | undefined) {
   return { x: n.position.x, y: n.position.y, w, h, cx: n.position.x + w / 2, cy: n.position.y + h / 2 }
 }
 
-export const GraphOverlays = memo(function GraphOverlays({ tiers, sites, segmentFrames, siteIdOf, cardHeights }: Props) {
+export const GraphOverlays = memo(function GraphOverlays({ tiers, sites, segmentFrames, siteIdOf, cardHeights,
+  axisKey, axisGroups }: Props) {
   const nodes = useNodes()
   const byId = new Map(nodes.map(n => [n.id, n]))
   const { hoveredId, bundle } = useFlowCtx()
@@ -48,6 +85,21 @@ export const GraphOverlays = memo(function GraphOverlays({ tiers, sites, segment
     }
   })
 
+  // labels の軸の枠。機器のカードだけを見る (VLAN の札は囲んでも囲まなくてもよい)
+  const axisFrames = useMemo(() => {
+    const devices = nodes.filter(n => n.type === 'device')
+    const boxOf = (n: Node): Box => ({ x1: n.position.x, y1: n.position.y,
+      x2: n.position.x + (n.measured?.width ?? CARD_W), y2: n.position.y + (cardHeights.get(n.id) ?? CARD_H) })
+    return axisGroups.map(g => {
+      const ids = new Set(g.ids)
+      const others = devices.filter(n => !ids.has(n.id)).map(boxOf)
+      const pieces = framePieces(devices.filter(n => ids.has(n.id)).map(boxOf), others, AXIS_PAD)
+      // 名前は、いちばん上 (同じなら左) の枠に 1 つだけ出す
+      const head = pieces.reduce((h, p, i) => (p.y1 < pieces[h].y1 || (p.y1 === pieces[h].y1 && p.x1 < pieces[h].x1) ? i : h), 0)
+      return { ...g, pieces, head }
+    }).filter(g => g.pieces.length > 0)
+  }, [nodes, axisGroups, cardHeights])
+
   return (
     <ViewportPortal>
       <svg className="graph-underlay" width="1" height="1" style={{ overflow: 'visible', position: 'absolute', top: 0, left: 0, pointerEvents: 'none' }}>
@@ -61,6 +113,15 @@ export const GraphOverlays = memo(function GraphOverlays({ tiers, sites, segment
             </text>
           </g>
         ))}
+
+        {/* ── labels の軸の枠 (凡例で選んだ軸。値ごとに同じ色。並べ方は変えない) ── */}
+        {axisKey && axisFrames.map(g => g.pieces.map((p, i) => (
+          <g key={`axis-${g.value}-${i}`} className="axis-frame" style={{ '--frame': g.color } as React.CSSProperties}>
+            <rect x={p.x1 - AXIS_PAD} y={p.y1 - AXIS_PAD} rx={14}
+              width={p.x2 - p.x1 + AXIS_PAD * 2} height={p.y2 - p.y1 + AXIS_PAD * 2} />
+            {i === g.head && <text x={p.x1 - AXIS_PAD + 10} y={p.y1 - AXIS_PAD - 7}>{`${axisKey}: ${g.value}`}</text>}
+          </g>
+        )))}
 
         {/* ── Tier 区切り（サイトごとに X 範囲を限定）── */}
         {tiers.map((t, i) => (

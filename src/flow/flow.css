@@ -705,6 +705,9 @@ button.vni-tab { cursor: pointer; line-height: inherit; }
   fill: rgba(245, 158, 11, 0.75);
 }
 .mlag-box { transition: opacity 200ms ease-out; }
+/* labels の軸の枠 (凡例で選んだ軸。--frame は値ごとの色) */
+.axis-frame rect { fill: var(--frame); fill-opacity: 0.06; stroke: var(--frame); stroke-opacity: 0.75; stroke-width: 1.5; stroke-dasharray: 7 5; }
+.axis-frame text { fill: var(--frame); font-size: 13px; font-weight: 600; font-family: 'SF Mono', monospace; }
 .mlag-box.is-dim { opacity: 0.2; }
 .mlag-box.is-hot rect {
   fill: rgba(245, 158, 11, 0.09);
@@ -893,6 +896,12 @@ button.vni-tab { cursor: pointer; line-height: inherit; }
 .legend-body { padding: 0 10px 8px; display: grid; gap: 4px; }
 .legend-row { display: flex; align-items: center; gap: 8px; }
 .legend-row span { overflow-wrap: anywhere; }
+.legend-axis { margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.2); display: grid; gap: 4px; }
+.legend-axis-head { display: flex; align-items: center; gap: 8px; }
+.legend-axis-head select {
+  flex: 1; min-width: 0; font: inherit; font-size: 12px; color: inherit;
+  background: transparent; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 6px; padding: 1px 4px;
+}
 [data-theme="light"] .flow-legend {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(100, 116, 139, 0.25);
