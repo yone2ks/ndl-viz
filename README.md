@@ -52,14 +52,15 @@ python -m mlndl export --format cytoscape topology.yaml > public/topology.json
 
 ![Spine-Leaf の EVPN のトポロジーに Layer 2・Layer 3・制御プレーン (BGP) を重ねた画面](docs/images/overview.png)
 
-- サイト (`labels.site`) ごとに枠を描き、事業者網 (`role: provider-network`) は拠点の上に雲で描きます
+- サイト (`labels.site`) ごとに枠を描き、事業者網 (`role: provider-network`) は拠点の上に雲で描きます。サイトの中では、同じラック (`labels.rack`) の機器を同じ段の中で隣どうしに並べます (ラックの左右の順は全部の段で同じ。spine などラックをまたいでつながる機器は真ん中に置いたまま)
+- 凡例の「枠」で `labels` のほかの軸 (`cluster`・`rack`・`tenant` など) を選ぶと、値ごとに同じ色の破線の枠で囲みます。並べ方は変わりません。同じ値の機器が離れていれば、枠を分けて描きます。障害軸 (`region`・`az`・`pod`・`rack`) と `cluster` はホストの値を上に載る vSwitch・VM にも広げ、`tenant` などほかの軸は機器自身の値だけを見ます (`key:value` の検索も同じ)
 - ホストに `attaches_to` で載る機器 (vSwitch・VM・コンテナ) は、ホストの下に並べます。vSwitch と線でつながる VM はその vSwitch の下に置きます (mlndl ADR-0030)。vSwitch のアップリンクは、載る vmnic のホストへの破線で描きます
 - VLAN の札の VNI のタブを押すと、その VNI に参加する機器を 1 本の母線で結びます。オーバーレイのドメイン (`layer2.overlay_domains`) を書いた YAML では、ドメインごとに母線を分けます (EVPN Multi-Site なら、サイトの中の 2 本と DCI の 1 本。BGW には 2 本が下ります)
 - BGP / OSPF / IS-IS はセッション 1 本を 1 本の線で描きます。通り道が事業者網の bridge やトンネルなら、線の札に「… 経由」を添えます
 - 制御プレーンのボタンの ▾ で、出すプロトコル・BGP の AF・線を出す範囲 (すべて / 選んだ機器だけ) を選べます。最初は BGP だけを出し、選んだものはブラウザに覚えておきます
 - 機器・リンク・セッションを選ぶと、右のパネルに MLNDL の値が出ます
 - 機器のカードを押すと隣の機器まで、VLAN の札を押すと札とポートを持つ機器まで画面に入れます。選んだカード・札をもう一度押すと近づいて中身を読める大きさにし、さらに押すと戻ります。ダブルクリックも同じように切り替わります
-- IP・ホスト名・VLAN・VRF・サイトで検索できます。IP は L3 IF のほか、VTEP・トンネル・トポロジー外の BGP の相手のアドレスでも引けます。ほかに当たるものがなければ `description` (回線 ID など) も見ます。`cluster:prod` のように `key:value` と書くと、機器の `labels` で引き、当たった機器とそこに `attaches_to` で載る機器 (vSwitch・VM など) を全部画面に入れます。value を空にすると、その key を持つ機器すべてです。検索欄に入ると `labels` のキーと値を候補に出し (↑↓ と Enter でも選べます)、欄の右に当たった数を出します。検索語は URL の `?q=` に残るので、そのまま人に渡せます。表示は日本語と英語を切り替えられます
+- IP・ホスト名・VLAN・VRF・サイトで検索できます。IP は L3 IF のほか、VTEP・トンネル・トポロジー外の BGP の相手のアドレスでも引けます。ほかに当たるものがなければ `description` (回線 ID など) も見ます。`cluster:prod` のように `key:value` と書くと、機器の `labels` で引き、当たった機器を全部画面に入れます (障害軸と `cluster` は、そこに `attaches_to` で載る vSwitch・VM なども含めます)。value を空にすると、その key を持つ機器すべてです。検索欄に入ると `labels` のキーと値を候補に出し (↑↓ と Enter でも選べます)、欄の右に当たった数を出します。検索語は URL の `?q=` に残るので、そのまま人に渡せます。表示は日本語と英語を切り替えられます
 
 ![機器を選び、LAG・VTEP・L3 IF・BGP のセッションをパネルで見る画面](docs/images/properties.png)
 
