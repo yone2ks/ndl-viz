@@ -17,7 +17,8 @@ import { OverlayEdge } from './OverlayEdge'
 import { GraphOverlays } from './GraphOverlays'
 import { VxlanTunnels } from './VxlanTunnels'
 import { FlowLegend } from './FlowLegend'
-import { FlowCtx, type FlowCtxValue } from './FlowCtx'
+import { FlowCtx, LinkLabelCtx, type FlowCtxValue } from './FlowCtx'
+import { placeLinkLabels, nodeRects } from './ifLabels'
 import { roleStyle } from './palette'
 import { l3Name } from './l3'
 import { labelValues, frameAxisKeys, frameColor } from './labels'
@@ -352,6 +353,11 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   }), [overlays, hoveredId, focusVlanId, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
+  // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る
+  const withIp = overlays.has('l3')
+  const linkLabels = useMemo(() => placeLinkLabels(edges, nodeRects(nodes),
+    (node, ifName) => (withIp ? graph.ifIp.get(node)?.get(ifName) : undefined)), [edges, nodes, withIp, graph])
+
   // 機器: 隣の機器まで画面に入れる。VM が載るホストは入れない（遠くにあることが多く、全 VM に共通で、入れると引きすぎる）。
   // VLAN の札: 札とポートを持つ機器まで画面に入れる
   const showAround = useCallback((node: Node) => {
@@ -439,6 +445,7 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
 
   return (
     <FlowCtx.Provider value={ctx}>
+    <LinkLabelCtx.Provider value={linkLabels}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -476,6 +483,7 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
         />
         <Controls className="flow-controls" showInteractive={false} />
       </ReactFlow>
+    </LinkLabelCtx.Provider>
     </FlowCtx.Provider>
   )
 }
