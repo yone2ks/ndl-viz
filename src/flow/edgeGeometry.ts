@@ -5,9 +5,9 @@
  */
 import type { InternalNode } from '@xyflow/react'
 
-interface Rect { x: number; y: number; w: number; h: number }
+export interface Rect { x: number; y: number; w: number; h: number }
 
-function nodeRect(node: InternalNode): Rect {
+export function nodeRect(node: InternalNode): Rect {
   const { x, y } = node.internals.positionAbsolute
   const w = node.measured?.width ?? 180
   const h = node.measured?.height ?? 80
@@ -40,7 +40,13 @@ export function edgeGeometry(
   source: InternalNode, target: InternalNode,
   offsetIndex = 0, offsetCount = 1, spacing = 14,
 ): EdgeGeom {
-  const sr = nodeRect(source), tr = nodeRect(target)
+  return edgeGeometryOf(nodeRect(source), nodeRect(target), offsetIndex, offsetCount, spacing)
+}
+
+/** edgeGeometry をカードの矩形から求める (札の配置のように、描く前にまとめて計算するとき) */
+export function edgeGeometryOf(
+  sr: Rect, tr: Rect, offsetIndex = 0, offsetCount = 1, spacing = 14,
+): EdgeGeom {
   const scx = sr.x + sr.w / 2, scy = sr.y + sr.h / 2
   const tcx = tr.x + tr.w / 2, tcy = tr.y + tr.h / 2
 
@@ -77,7 +83,13 @@ export function arcGeometry(
   source: InternalNode, target: InternalNode,
   offsetIndex = 0, offsetCount = 1, spacing = 14, below = false,
 ): EdgeGeom & { path: string; at: (u: number) => { x: number; y: number } } {
-  const sr = nodeRect(source), tr = nodeRect(target)
+  return arcGeometryOf(nodeRect(source), nodeRect(target), offsetIndex, offsetCount, spacing, below)
+}
+
+/** arcGeometry をカードの矩形から求める */
+export function arcGeometryOf(
+  sr: Rect, tr: Rect, offsetIndex = 0, offsetCount = 1, spacing = 14, below = false,
+): EdgeGeom & { path: string; at: (u: number) => { x: number; y: number } } {
   const off = (offsetIndex - (offsetCount - 1) / 2) * spacing
   const dir = Math.sign(tr.x - sr.x) || 1
   const side = below ? 1 : -1

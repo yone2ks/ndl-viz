@@ -5,11 +5,12 @@
  * LAG はエメラルドのグロー帯 + IEEE ティック、速度/IF ラベルは LOD 連動。
  * リンクにフォーカスすると、同じ LAG / Ethernet Segment の組のリンクも一緒に目立たせる。
  */
-import { memo } from 'react'
+import { memo, useContext } from 'react'
 import { useInternalNode, useStore, EdgeLabelRenderer, type EdgeProps } from '@xyflow/react'
 import { edgeGeometry, arcGeometry } from './edgeGeometry'
 import { linkStyle, ATTACHED_DASH } from './palette'
-import { useFlowCtx, lodOf, type Lod } from './FlowCtx'
+import { useFlowCtx, LinkLabelCtx, lodOf, type Lod } from './FlowCtx'
+import { ifLabelBase, PILL_SIDE } from './ifLabels'
 import { useT } from '../i18n'
 import type { CyEdgeData } from '../types/topology'
 
@@ -26,6 +27,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const t = useT()
   const { hoveredId, overlays, vlanOnLink, ifIp, focusVlanId, setFocusVlanId,
     query, matchedIds, vniFocusNodes, bundle, vrfFocusNodes } = useFlowCtx()
+  const labelPos = useContext(LinkLabelCtx)?.get(id)
   if (!sourceNode || !targetNode) return null
 
   const arc = d.detour ? arcGeometry(sourceNode, targetNode, d.offsetIndex, d.offsetCount) : null
@@ -65,11 +67,14 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const showIf = lod === 'detail' || nodeHovered || !!selected || searchHit || inBundle
   const path = arc?.path ?? `M ${geo.sx},${geo.sy} L ${geo.tx},${geo.ty}`
 
-  // IF ラベル位置 (端点から内側。IP 併記時は広め)
-  const ifOff = overlays.has('l3') ? 46 : 34
+  // IF ラベル位置 (端点から線に沿って内側)。札の位置はほかの札と重ならないようにまとめて決めたもの (ifLabels.ts)
+  const offS = labelPos?.s ?? ifLabelBase(!!srcIp), offT = labelPos?.t ?? ifLabelBase(!!tgtIp)
+  // 速度の札: 線の真ん中から線に沿って along、横に side
+  const along = labelPos?.along ?? 0, side = labelPos?.side ?? PILL_SIDE
+  const pill = { x: geo.mx + geo.nx * along + geo.px * side, y: geo.my + geo.ny * along + geo.py * side }
   // 弧のリンクは端点から真上に出るので、IF ラベルも真上に置く
-  const ifS = arc ? { x: geo.sx, y: geo.sy - ifOff } : { x: geo.sx + geo.nx * ifOff, y: geo.sy + geo.ny * ifOff }
-  const ifT = arc ? { x: geo.tx, y: geo.ty - ifOff } : { x: geo.tx - geo.nx * ifOff, y: geo.ty - geo.ny * ifOff }
+  const ifS = arc ? { x: geo.sx, y: geo.sy - offS } : { x: geo.sx + geo.nx * offS, y: geo.sy + geo.ny * offS }
+  const ifT = arc ? { x: geo.tx, y: geo.ty - offT } : { x: geo.tx - geo.nx * offT, y: geo.ty - geo.ny * offT }
 
   // LAG ティック (//)
   const ticks = isLag ? [-7, 7].map(off => {
@@ -143,7 +148,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
       <EdgeLabelRenderer>
         {showLabels && d.link_speed && (
           <div className={`edge-pill speed-pill${dim ? ' is-dim' : ''}`}
-            style={{ transform: `translate(-50%,-50%) translate(${geo.mx + geo.px * 16}px,${geo.my + geo.py * 16}px)` }}>
+            style={{ transform: `translate(-50%,-50%) translate(${pill.x}px,${pill.y}px)` }}>
             {d.link_speed}
           </div>
         )}

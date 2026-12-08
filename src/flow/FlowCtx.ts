@@ -5,6 +5,7 @@ import { createContext, useContext } from 'react'
 import type { OverlayKey, CyNodeData } from '../types/topology'
 import type { VlanRail, VlanEndpoint, LinkBundle } from './layout'
 import type { CpView } from './session'
+import type { LinkLabelPos } from './ifLabels'
 
 export type Lod = 'far' | 'mid' | 'near' | 'detail'
 
@@ -70,3 +71,9 @@ export function useFlowCtx(): FlowCtxValue {
   if (!ctx) throw new Error('useFlowCtx must be used within FlowCtx.Provider')
   return ctx
 }
+
+/**
+ * L1 リンクの札 (IF 名と速度) の位置 (ifLabels.ts)。機器を動かすたびに変わるので FlowCtx と分け、
+ * 読むのは LinkEdge だけにする (機器のカードを描き直さない)
+ */
+export const LinkLabelCtx = createContext<Map<string, LinkLabelPos> | null>(null)
