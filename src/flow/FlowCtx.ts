@@ -35,9 +35,10 @@ export interface FlowCtxValue {
   sviByVlan: Map<string, { node: string; label: string; ip: string }[]>
   /** vlan id → 色相（SVI チップ・レールの色対応） */
   vlanHue: Map<string, number>
-  /** VLAN カード/チップのクリックによる永続フォーカス */
+  /** VLAN の札 / チップのクリックによる永続フォーカス */
   focusVlanId: string | null
-  setFocusVlanId: (id: string | null) => void
+  /** VLAN を選ぶ (null で外す)。VLAN の札を押したときと同じものを選び、ほかの選択を外してパネルに VLAN を出す。画面は動かさない */
+  selectVlan: (id: string | null) => void
   /** VNI タブのクリックによるフォーカス。その VNI が載る VTEP 間にトンネルを描く */
   focusVniId: string | null
   setFocusVniId: (id: string | null) => void

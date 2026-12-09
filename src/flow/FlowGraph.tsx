@@ -283,6 +283,8 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     || (focusLinkId && graph.linkBundles.get(focusLinkId)) || null
   // VLAN カード選択中はその VLAN に永続フォーカス（ホバーは一時的に優先）
   const [focusVlanId, setFocusVlanId] = useState<string | null>(null)
+  // カードを押してから画面を動かすまでのタイマー (handleNodeClick)。ほかの選び方で選んだら取り消す
+  const pendingMove = useRef<number | undefined>(undefined)
   // VNI タブ選択中は、その VNI が載る VTEP 間のトンネルを描く
   const [focusVniId, setFocusVniId] = useState<string | null>(null)
   const vniFocusNodes = useMemo(() => {
@@ -321,6 +323,15 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     const summary = { id: vrf, type: 'vrf', ...(l3vnis.length && { l3vni: l3vnis }), ...(vlans.length && { vlans }), nodes: devices }
     onSelect({ data: summary as unknown as CyNodeData })
   }, [data, onSelect, onCanvasClick])
+  // VLAN を選ぶ (null で外す)。線や機器のカードの VLAN のチップから呼ぶ。VLAN の札を押したときと同じものを選び、
+  // ほかの選択 (機器・リンク・VRF・VNI) を外してパネルに VLAN を出す。画面は動かさない (チップは近づいて見ているときに押すので)
+  const selectVlan = useCallback((vlanId: string | null) => {
+    window.clearTimeout(pendingMove.current)
+    setFocusVlanId(vlanId); setFocusVrf(null); setFocusVniId(null); setFocusNodeId(null); setFocusLinkId(null); setCloseId(null)
+    onCanvasClick?.()
+    const vlan = vlanId ? graph.nodes.find(n => n.id === vlanId) : undefined
+    onSelect(vlan ? { data: vlan.data as unknown as CyNodeData } : null)
+  }, [graph, onSelect, onCanvasClick])
   // フォーカスで残す隣: L1 の隣と VLAN に、表示中のオーバーレイの線の相手を足す（線だけ残って相手が薄くならないように）
   const adjacency = useMemo(() => {
     const adj = new Map([...graph.adjacency].map(([id, set]) => [id, new Set(set)]))
@@ -349,11 +360,11 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     overlayDomainLabel: graph.overlayDomainLabel,
     vlanOnLink: graph.vlanOnLink,
     ifIp: graph.ifIp, sviByVlan: graph.sviByVlan, vlanHue: graph.vlanHue,
-    focusVlanId, setFocusVlanId,
+    focusVlanId, selectVlan,
     focusVniId, setFocusVniId, vniFocusNodes,
     focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
     query: q, matchedIds, cp, focusNodeId, bundle, closeId, speedScale,
-  }), [speedScale, overlays, hoveredId, focusVlanId, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
+  }), [speedScale, overlays, hoveredId, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る
@@ -403,8 +414,7 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   // 1 回目は選んで周りを見る。選んであるカードをもう一度押すと近づき、さらに押すと周りに戻る。
   // ダブルクリックも 1 回の操作として同じように切り替える (選んでいなければ近づく、近づいていれば周りに戻る)。
   // 選ぶ (パネル・強調) のはすぐ。画面を動かすのは少し待ち、その間に 2 回目が来たら 1 回目の動きを取り消す。
-  // 待たないと、ダブルクリックの 1 回目と 2 回目で引く動きと寄る動きが続けて走り、画面が揺れる
-  const pendingMove = useRef<number | undefined>(undefined)
+  // 待たないと、ダブルクリックの 1 回目と 2 回目で引く動きと寄る動きが続けて走り、画面が揺れる (pendingMove は上で宣言)
   // 直前の 1 回目のクリックの前に、そのカードに近づいていたか。ダブルクリックの 2 回目で、どちらへ動くかを決める
   const beforeClick = useRef<{ id: string; wasClose: boolean } | null>(null)
   useEffect(() => () => window.clearTimeout(pendingMove.current), [])
