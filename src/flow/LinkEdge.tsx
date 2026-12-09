@@ -27,7 +27,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const targetNode = useInternalNode(target)
   const lod = useStore(lodSelector)
   const t = useT()
-  const { hoveredId, overlays, vlanOnLink, ifIp, focusVlanId, setFocusVlanId,
+  const { hoveredId, overlays, vlanOnLink, ifIp, focusVlanId, selectVlan,
     query, matchedIds, vniFocusNodes, bundle, vrfFocusNodes, speedScale } = useFlowCtx()
   const labelPos = useContext(LinkLabelCtx)?.get(id)
   if (!sourceNode || !targetNode) return null
@@ -138,7 +138,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
                   data-tip={t.vlanFocus(r.vlanNum)}
                   onClick={e => {
                     e.stopPropagation()
-                    setFocusVlanId(focusVlanId === r.vlanId ? null : r.vlanId)
+                    selectVlan(focusVlanId === r.vlanId ? null : r.vlanId)
                   }}>
                   {r.vlanNum}
                 </button>

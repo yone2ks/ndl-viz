@@ -37,7 +37,7 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
   const rs = roleStyle(nd.role)
   const lod = useStore(lodSelector)
   const t = useT()
-  const { overlays, hoveredId, setHoveredId, adjacency, ifIp, vlanHue, setFocusVlanId, focusVlanId,
+  const { overlays, hoveredId, setHoveredId, adjacency, ifIp, vlanHue, selectVlan, focusVlanId,
     query, matchedIds, vniFocusNodes, vlanEndpoints, bundle, focusVrf, selectVrf, vrfFocusNodes,
     vrfL3vni, focusVniId, vniById, overlayDomainLabel, cp, focusNodeId, closeId } = useFlowCtx()
 
@@ -232,7 +232,7 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
                   style={{ '--vh': hue } as React.CSSProperties}
                   onClick={e => {
                     e.stopPropagation()
-                    setFocusVlanId(focused ? null : vlanId)
+                    selectVlan(focused ? null : vlanId)
                   }}>
                   <span className="svi-vlan">vl{num}</span>
                   {focused && <span className="svi-ip">{ip}</span>}
