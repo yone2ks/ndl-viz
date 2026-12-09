@@ -609,6 +609,8 @@ button.vni-tab { cursor: pointer; line-height: inherit; }
   color: #5eead4;
   font-weight: 600;
 }
+/* IF の札に添える帯域 (LinkEdge) */
+.edge-if .if-speed { color: #aebed8; font-weight: 600; }
 .edge-pill.is-dim, .edge-if.is-dim { opacity: 0.08; }
 
 /* ── VLAN レール ── */
@@ -833,6 +835,7 @@ button.vni-tab { cursor: pointer; line-height: inherit; }
   border-color: rgba(15, 118, 110, 0.25);
 }
 [data-theme="light"] .edge-if .if-ip { color: #0f766e; }
+[data-theme="light"] .edge-if .if-speed { color: #475569; }
 [data-theme="light"] .ip-more { color: #94a3b8; }
 [data-theme="light"] .bfd-tag {
   background: rgba(109, 40, 217, 0.08);
@@ -894,6 +897,7 @@ button.vni-tab { cursor: pointer; line-height: inherit; }
 }
 .legend-caret { opacity: 0.6; }
 .legend-body { padding: 0 10px 8px; display: grid; gap: 4px; }
+.legend-sub { font-size: 10px; opacity: 0.75; }
 .legend-row { display: flex; align-items: center; gap: 8px; }
 .legend-row span { overflow-wrap: anywhere; }
 .legend-axis { margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.2); display: grid; gap: 4px; }

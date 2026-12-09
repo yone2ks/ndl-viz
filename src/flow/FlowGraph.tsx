@@ -19,7 +19,7 @@ import { VxlanTunnels } from './VxlanTunnels'
 import { FlowLegend } from './FlowLegend'
 import { FlowCtx, LinkLabelCtx, type FlowCtxValue } from './FlowCtx'
 import { placeLinkLabels, nodeRects } from './ifLabels'
-import { roleStyle } from './palette'
+import { roleStyle, speedScale as speedScaleOf } from './palette'
 import { l3Name } from './l3'
 import { labelValues, frameAxisKeys, frameColor } from './labels'
 import { edgeShown, type CpView } from './session'
@@ -336,6 +336,9 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     })
     return adj
   }, [graph, overlays, cp, focusNodeId])
+  // 線の帯域の色。表示中の層によらず、トポロジー全体の L1 リンクで決める
+  const speedScale = useMemo(
+    () => speedScaleOf(graph.edges.map(e => e.data as unknown as CyEdgeData)), [graph])
   const ctx = useMemo<FlowCtxValue>(() => ({
     overlays,
     hoveredId: hoveredId ?? focusVlanId ?? focusNodeId,
@@ -349,8 +352,8 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     focusVlanId, setFocusVlanId,
     focusVniId, setFocusVniId, vniFocusNodes,
     focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
-    query: q, matchedIds, cp, focusNodeId, bundle, closeId,
-  }), [overlays, hoveredId, focusVlanId, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
+    query: q, matchedIds, cp, focusNodeId, bundle, closeId, speedScale,
+  }), [speedScale, overlays, hoveredId, focusVlanId, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る
