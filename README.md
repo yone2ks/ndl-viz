@@ -19,13 +19,10 @@
 
 | 見本 | 内容 |
 |---|---|
-| [sample.json](https://yone2ks.github.io/ndl-viz/?data=sample.json) | Spine-Leaf・EVPN / VXLAN・MLAG (Ethernet Segment)・eBGP。サーバー 2 台が leaf をまたいで同じ VLAN に |
+| [sample.json](https://yone2ks.github.io/ndl-viz/?data=sample.json) | はじめての方に。機器 7 台の Spine-Leaf で、EVPN / VXLAN・MLAG (Ethernet Segment)・eBGP の重ね方をひととおり見る |
 | [virtualized-dc.json](https://yone2ks.github.io/ndl-viz/?data=virtualized-dc.json) | ESXi 3 台と ToR 2 台 (MLAG) の仮想化 DC。冗長の組の FW 2 台が同じホストに載っていること、border への 1 本のリンクに 3 つの VRF のセッションが載っていることを、層をまたいで読む |
-| [multisite.json](https://yone2ks.github.io/ndl-viz/?data=multisite.json) | データセンター (EVPN / VXLAN・MLAG・border leaf) とキャンパスを WAN の eBGP でつないだ 2 サイト。テナントの VRF は VRF-lite で渡す |
-| [wan-sites.json](https://yone2ks.github.io/ndl-viz/?data=wan-sites.json) | 4 拠点とクラウドを、専用線・事業者網 (IP-VPN・広域イーサ・インターネット・閉域接続) でつないだ WAN |
-| [eveng-evpn.json](https://yone2ks.github.io/ndl-viz/?data=eveng-evpn.json) | EVE-NG で組んだ EVPN の学習ラボ |
 | [evpn-multisite.json](https://yone2ks.github.io/ndl-viz/?data=evpn-multisite.json) | EVPN Multi-Site の 2 サイト。サイトの中と DCI をオーバーレイのドメインに分け、anycast の BGW がつなぐ |
-| [fabrics-superspine.json](https://yone2ks.github.io/ndl-viz/?data=fabrics-superspine.json) | 3 つのファブリックを Super-Spine で束ねた 5 段の Clos (L1 だけ) |
+| [wan-sites.json](https://yone2ks.github.io/ndl-viz/?data=wan-sites.json) | 4 拠点とクラウドを、専用線・事業者網 (IP-VPN・広域イーサ・インターネット・閉域接続) でつないだ WAN |
 
 手元の JSON は、デモの画面にドロップしても開けます。ファイルはブラウザの中で読むだけで、どこにも送りません。
 
