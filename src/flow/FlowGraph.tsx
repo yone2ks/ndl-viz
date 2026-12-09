@@ -279,6 +279,10 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   // リンクのホバー / 選択。LAG・Ethernet Segment の組を一緒に目立たせる（ホバーを優先）
   const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null)
   const [focusLinkId, setFocusLinkId] = useState<string | null>(null)
+  // VLAN のチップにマウスを載せたとき: その VLAN に載せたものとして扱う (null で外す)。
+  // 線のチップは描画の上ではリンクの中 (EdgeLabelRenderer の portal) にあり、React はチップに載せるとリンクにも載せたと数える。
+  // そのままだとリンクの入る LAG の組の強調が VLAN の強調より勝つので、リンクのホバーは外す
+  const hoverVlan = useCallback((vlanId: string | null) => { setHoveredId(vlanId); setHoveredLinkId(null) }, [])
   const bundle = (hoveredLinkId && graph.linkBundles.get(hoveredLinkId))
     || (focusLinkId && graph.linkBundles.get(focusLinkId)) || null
   // VLAN カード選択中はその VLAN に永続フォーカス（ホバーは一時的に優先）
@@ -353,7 +357,7 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   const ctx = useMemo<FlowCtxValue>(() => ({
     overlays,
     hoveredId: hoveredId ?? focusVlanId ?? focusNodeId,
-    setHoveredId,
+    setHoveredId, hoverVlan,
     adjacency, vniByVlan: graph.vniByVlan,
     vlanEndpoints: graph.vlanEndpoints,
     vniById: graph.vniById, vlanById: graph.vlanById, vtepNodes: graph.vtepNodes, vtepAddress: graph.vtepAddress,
@@ -364,7 +368,7 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     focusVniId, setFocusVniId, vniFocusNodes,
     focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
     query: q, matchedIds, cp, focusNodeId, bundle, closeId, speedScale,
-  }), [speedScale, overlays, hoveredId, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
+  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る
@@ -472,7 +476,10 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
         proOptions={{ hideAttribution: true }}
         onNodeClick={handleNodeClick}
         onEdgeClick={handleEdgeClick}
-        onEdgeMouseEnter={(_e, edge) => { if (edge.type === 'link') setHoveredLinkId(edge.id) }}
+        onEdgeMouseEnter={(e, edge) => {
+          // 線の VLAN のチップに載せたときはリンクに載せたと数えない (hoverVlan)
+          if (edge.type === 'link' && !(e.target as Element).closest?.('.vlan-rail-chips')) setHoveredLinkId(edge.id)
+        }}
         onEdgeMouseLeave={() => setHoveredLinkId(null)}
         onPaneClick={() => { window.clearTimeout(pendingMove.current); onSelect(null); onCanvasClick?.(); setFocusVlanId(null); setFocusVniId(null); setFocusNodeId(null); setFocusLinkId(null); setFocusVrf(null); setCloseId(null) }}
         nodesConnectable={false}
