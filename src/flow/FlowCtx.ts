@@ -17,6 +17,8 @@ export interface FlowCtxValue {
   overlays: Set<OverlayKey>
   hoveredId: string | null
   setHoveredId: (id: string | null) => void
+  /** VLAN のチップにマウスを載せたとき、その VLAN に載せたものとして扱う (null で外す)。リンクのホバーは外す */
+  hoverVlan: (id: string | null) => void
   adjacency: Map<string, Set<string>>
   vniByVlan: Map<string, CyNodeData[]>
   vniById: Map<string, CyNodeData>

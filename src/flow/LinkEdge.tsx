@@ -7,7 +7,7 @@
  * 帯域は、線の真ん中の札 (IF の札が出ていないとき)・IF の札・線にマウスを載せたときの説明で読める。
  * リンクにフォーカスすると、同じ LAG / Ethernet Segment の組のリンクも一緒に目立たせる。
  */
-import { memo, useContext } from 'react'
+import { memo, useContext, useEffect, useRef } from 'react'
 import { useInternalNode, useStore, EdgeLabelRenderer, type EdgeProps } from '@xyflow/react'
 import { edgeGeometry, arcGeometry } from './edgeGeometry'
 import { linkStyle, ATTACHED_DASH } from './palette'
@@ -17,6 +17,29 @@ import { useT } from '../i18n'
 import type { CyEdgeData } from '../types/topology'
 
 const lodSelector = (s: { transform: [number, number, number] }): Lod => lodOf(s.transform[2])
+
+/**
+ * 線の VLAN のチップ。マウスを載せたら、その VLAN に載せたものとして扱う (リンクの LAG の組の強調にしない)。
+ * 載せたまま消えたとき (遠ざかってチップを出さなくなったとき) は、その扱いを外す。消えた要素からはマウスが離れたことが届かないので
+ */
+function RailChip({ vlanId, vlanNum, hue, focused, tip, onSelect }: {
+  vlanId: string; vlanNum: number | string; hue: number; focused: boolean; tip: string; onSelect: () => void
+}) {
+  const { hoverVlan } = useFlowCtx()
+  const hovered = useRef(false)
+  useEffect(() => () => { if (hovered.current) hoverVlan(null) }, [hoverVlan])
+  return (
+    <button type="button"
+      className={`vlan-rail-chip${focused ? ' is-focused' : ''}`}
+      style={{ '--rail': `hsl(${hue}, 75%, 48%)` } as React.CSSProperties}
+      data-tip={tip}
+      onMouseEnter={() => { hovered.current = true; hoverVlan(vlanId) }}
+      onMouseLeave={() => { hovered.current = false; hoverVlan(null) }}
+      onClick={e => { e.stopPropagation(); onSelect() }}>
+      {vlanNum}
+    </button>
+  )
+}
 
 /** detour: 同じ段の離れた機器どうしのリンク。間のカードを避けて上を回る弧で描く */
 type LinkData = CyEdgeData & { offsetIndex: number; offsetCount: number; showLabel: boolean; detour?: boolean }
@@ -132,16 +155,9 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
             <div className={`vlan-rail-chips${dim ? ' is-dim' : ''}`}
               style={{ transform: `translate(-50%,-50%) translate(${geo.mx - geo.px * (14 + chipRails.length * 4)}px,${geo.my - geo.py * (14 + chipRails.length * 4)}px)` }}>
               {chipRails.map(r => (
-                <button key={r.vlanId} type="button"
-                  className={`vlan-rail-chip${focusVlanId === r.vlanId ? ' is-focused' : ''}`}
-                  style={{ '--rail': `hsl(${r.hue}, 75%, 48%)` } as React.CSSProperties}
-                  data-tip={t.vlanFocus(r.vlanNum)}
-                  onClick={e => {
-                    e.stopPropagation()
-                    selectVlan(focusVlanId === r.vlanId ? null : r.vlanId)
-                  }}>
-                  {r.vlanNum}
-                </button>
+                <RailChip key={r.vlanId} vlanId={r.vlanId} vlanNum={r.vlanNum} hue={r.hue}
+                  focused={focusVlanId === r.vlanId} tip={t.vlanFocus(r.vlanNum)}
+                  onSelect={() => selectVlan(focusVlanId === r.vlanId ? null : r.vlanId)} />
               ))}
             </div>
           </EdgeLabelRenderer>

@@ -37,7 +37,7 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
   const rs = roleStyle(nd.role)
   const lod = useStore(lodSelector)
   const t = useT()
-  const { overlays, hoveredId, setHoveredId, adjacency, ifIp, vlanHue, selectVlan, focusVlanId,
+  const { overlays, hoveredId, setHoveredId, hoverVlan, adjacency, ifIp, vlanHue, selectVlan, focusVlanId,
     query, matchedIds, vniFocusNodes, vlanEndpoints, bundle, focusVrf, selectVrf, vrfFocusNodes,
     vrfL3vni, focusVniId, vniById, overlayDomainLabel, cp, focusNodeId, closeId } = useFlowCtx()
 
@@ -230,6 +230,9 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
                 <button key={vlanId} type="button"
                   className={`svi-chip${focused ? ' is-focused' : ''}`}
                   style={{ '--vh': hue } as React.CSSProperties}
+                  // 載せている間はその VLAN に載せたものとして扱う (押した直後にカードの隣の強調が VLAN の強調に勝たないように)。離れたらカードに戻す
+                  onMouseEnter={() => hoverVlan(vlanId)}
+                  onMouseLeave={() => setHoveredId(id)}
                   onClick={e => {
                     e.stopPropagation()
                     selectVlan(focused ? null : vlanId)
