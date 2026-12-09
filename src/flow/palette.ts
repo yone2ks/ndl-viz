@@ -58,13 +58,67 @@ export const EDGE_COLOR = {
 /** 線の見た目。エッジと凡例で同じものを使う */
 export interface LineStyle { color: string; dash?: string; width: number }
 
-/** L1 リンクの見た目。LAG > link_role の順で決める */
-export function linkStyle(role: string, isLag: boolean): LineStyle {
+/**
+ * link_speed (mlndl ADR-0021: `<数値><K|M|G|T>`、10 進のビット毎秒) をビット毎秒に直す。
+ * 書式に合わなければ null (推測しない)
+ */
+export function parseSpeed(s: string | undefined): number | null {
+  const m = /^(\d+(?:\.\d+)?)([KMGT])$/.exec(s ?? '')
+  if (!m) return null
+  return Number(m[1]) * { K: 1e3, M: 1e6, G: 1e9, T: 1e12 }[m[2] as 'K' | 'M' | 'G' | 'T']
+}
+
+/**
+ * 帯域の色の並び。遅い = 寒色 → 速い = 暖色。明るさを揃え、暗いテーマでも明るいテーマでも読める 500 番台の色にする。
+ * 細い線で見分けられるのはこのくらいまでなので 6 色
+ */
+export const SPEED_COLORS = ['#6366F1', '#0EA5E9', '#14B8A6', '#84CC16', '#F59E0B', '#F43F5E'] as const
+/** 帯域の値が色より多い図で使う固定の段の上限 (その値を含む): 1G / 10G / 25G / 50G / 100G まで / それより速い */
+const SPEED_TIER_MAX = [1e9, 10e9, 25e9, 50e9, 100e9, Infinity]
+/** 帯域を書いていない (か書式に合わない) 線の色。色相を持たせず、どの帯域の色とも違うと分かるようにする */
+export const SPEED_UNWRITTEN_COLOR = '#64748B'
+
+/** 帯域 (ビット毎秒) → 線の色。図ごとに決める (speedScale) */
+export type SpeedScale = Map<number, string>
+
+/**
+ * 図の帯域の色を決める。L1 リンクに link_speed が 1 本も書かれていなければ null (線の色は link_role を表す)。
+ * 図に書かれた帯域の値を遅い順に並べ、色の並びに端から端まで均等に割り当てる (図の中で同じ色の帯域はない)。
+ * 同じ帯域の別の書き方 (`1G` と `1000M`) は同じ色。値が色より多い図だけ、固定の段で色を決める (近い帯域が同じ色になる)。
+ * 切り替えのボタンは置かず、書かれた値だけで決める (凡例に今の意味と値を出す)
+ */
+export function speedScale(links: { type?: string; link_speed?: string }[]): SpeedScale | null {
+  const written = links.filter(d => d.type === 'link' && !!d.link_speed)
+  if (written.length === 0) return null
+  const values = [...new Set(written.map(d => parseSpeed(d.link_speed)).filter((v): v is number => v !== null))]
+    .sort((a, b) => a - b)
+  const n = values.length, last = SPEED_COLORS.length - 1
+  const colorAt = (v: number, i: number) =>
+    n > SPEED_COLORS.length ? SPEED_COLORS[SPEED_TIER_MAX.findIndex(max => v <= max)]
+    : n === 1 ? SPEED_COLORS[1]
+    : SPEED_COLORS[Math.round(i * last / (n - 1))]
+  return new Map(values.map((v, i) => [v, colorAt(v, i)]))
+}
+
+/** 帯域の線の色。書いていない (か書式に合わない) 線は灰色 */
+export function speedColor(scale: SpeedScale, speed: string | undefined): string {
+  const bps = parseSpeed(speed)
+  return (bps !== null && scale.get(bps)) || SPEED_UNWRITTEN_COLOR
+}
+
+/**
+ * L1 リンクの見た目。
+ * 色: 帯域で色を分けるとき (scale がある) は帯域の色。そうでなければ LAG > link_role の順。
+ * 破線: link_role (peer-link・management) で決める。帯域で色を分けるときも残す
+ */
+export function linkStyle(role: string, isLag: boolean, scale: SpeedScale | null = null, speed?: string): LineStyle {
+  const dash = role === 'peer-link' ? '8 5' : role === 'management' ? '2 5' : undefined
+  if (scale) return { color: speedColor(scale, speed), dash, width: 2.2 }
   if (isLag) return { color: EDGE_COLOR.lag, width: 2.2 }
   switch (role) {
     case 'underlay':   return { color: EDGE_COLOR.underlay, width: 2.2 }
-    case 'peer-link':  return { color: EDGE_COLOR.peerlink, dash: '8 5', width: 2.2 }
-    case 'management': return { color: EDGE_COLOR.management, dash: '2 5', width: 2.2 }
+    case 'peer-link':  return { color: EDGE_COLOR.peerlink, dash, width: 2.2 }
+    case 'management': return { color: EDGE_COLOR.management, dash, width: 2.2 }
     default:           return { color: EDGE_COLOR.access, width: 2.2 }
   }
 }

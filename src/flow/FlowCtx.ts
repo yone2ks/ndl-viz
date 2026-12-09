@@ -6,6 +6,7 @@ import type { OverlayKey, CyNodeData } from '../types/topology'
 import type { VlanRail, VlanEndpoint, LinkBundle } from './layout'
 import type { CpView } from './session'
 import type { LinkLabelPos } from './ifLabels'
+import type { SpeedScale } from './palette'
 
 export type Lod = 'far' | 'mid' | 'near' | 'detail'
 
@@ -58,6 +59,8 @@ export interface FlowCtxValue {
   bundle: LinkBundle | null
   /** 制御プレーンのボタンの ▾ で選んだもの (出すプロトコル・隠す AF・線を出す範囲) */
   cp: CpView
+  /** L1 リンクの帯域の色 (図ごとに決める。palette.ts の speedScale)。link_speed が 1 本もなければ null で、色は link_role を表す */
+  speedScale: SpeedScale | null
   /** 押して選んだ機器。制御プレーンの範囲が「選んだ機器だけ」のとき、この機器のセッションを出す */
   focusNodeId: string | null
   /** もう一度押して近づいたカード (機器か VLAN の札)。もう一度押すと周りを見る画面に戻る */

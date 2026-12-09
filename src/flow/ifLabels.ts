@@ -35,9 +35,13 @@ interface Box { x1: number; y1: number; x2: number; y2: number }
 
 // 札の大きさの見積もり (flow.css の .edge-if / .edge-pill を測った値。等幅の字の幅は 0.6em)
 const IF_FONT = 8.5, PILL_FONT = 9.5
-const ifSize = (name: string, ip?: string) => ip
-  ? { w: Math.max(name.length, ip.length) * IF_FONT * 0.6 + 16, h: IF_FONT * 2.7 + 6 }
-  : { w: name.length * IF_FONT * 0.6 + 10, h: IF_FONT * 1.35 + 2 }
+// IF 名の行には帯域を添える (` · 10G`。LinkEdge)
+const ifSize = (name: string, ip?: string, speed?: string) => {
+  const line = speed ? `${name} · ${speed}` : name
+  return ip
+    ? { w: Math.max(line.length, ip.length) * IF_FONT * 0.6 + 16, h: IF_FONT * 2.7 + 6 }
+    : { w: line.length * IF_FONT * 0.6 + 10, h: IF_FONT * 1.35 + 2 }
+}
 const pillSize = (text: string) => ({ w: text.length * PILL_FONT * 0.6 + 21, h: PILL_FONT * 1.42 + 6 })
 
 const GAP = 2
@@ -94,7 +98,7 @@ export function placeLinkLabels(
     const add = (end: 's' | 't', node: string, ifName: string | undefined) => {
       if (!ifName) return
       const ip = ipOf(node, ifName)
-      const { w, h } = ifSize(ifName, ip)
+      const { w, h } = ifSize(ifName, ip, d.link_speed)
       const base = ifLabelBase(!!ip)
       const [ex, ey] = end === 's' ? [geo.sx, geo.sy] : [geo.tx, geo.ty]
       // 弧は端から真上に置く (L1 リンクの弧は上を回る)。直線は線に沿って内側へ

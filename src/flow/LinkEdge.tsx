@@ -2,7 +2,9 @@
  * LinkEdge — L1 物理リンク (フローティングエッジ)
  *
  * ノード矩形の境界交点を結ぶ直線。並列リンクは法線方向にオフセット。
- * LAG はエメラルドのグロー帯 + IEEE ティック、速度/IF ラベルは LOD 連動。
+ * LAG はグロー帯 + IEEE ティック、速度/IF ラベルは LOD 連動。
+ * 線の色は、トポロジーに link_speed があれば帯域の色 (図ごとに決める)、なければ link_role (palette.ts の linkStyle)。
+ * 帯域は、線の真ん中の札 (IF の札が出ていないとき)・IF の札・線にマウスを載せたときの説明で読める。
  * リンクにフォーカスすると、同じ LAG / Ethernet Segment の組のリンクも一緒に目立たせる。
  */
 import { memo, useContext } from 'react'
@@ -26,14 +28,14 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const lod = useStore(lodSelector)
   const t = useT()
   const { hoveredId, overlays, vlanOnLink, ifIp, focusVlanId, setFocusVlanId,
-    query, matchedIds, vniFocusNodes, bundle, vrfFocusNodes } = useFlowCtx()
+    query, matchedIds, vniFocusNodes, bundle, vrfFocusNodes, speedScale } = useFlowCtx()
   const labelPos = useContext(LinkLabelCtx)?.get(id)
   if (!sourceNode || !targetNode) return null
 
   const arc = d.detour ? arcGeometry(sourceNode, targetNode, d.offsetIndex, d.offsetCount) : null
   const geo = arc ?? edgeGeometry(sourceNode, targetNode, d.offsetIndex, d.offsetCount)
   const isLag = !!d.lag_id
-  const style = linkStyle(d.link_role ?? '', isLag)
+  const style = linkStyle(d.link_role ?? '', isLag, speedScale, d.link_speed)
   // 載せた IF の線 (アップリンク → vmnic。mlndl ADR-0030) はケーブルではないので破線
   const { color } = style
   const dash = d.attached ? ATTACHED_DASH : style.dash
@@ -96,7 +98,8 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
         className="link-line" />
       {/* クリック領域 */}
       <path d={path} stroke="transparent" strokeWidth={16} fill="none"
-        className="react-flow__edge-interaction" />
+        className="react-flow__edge-interaction"
+        data-tip={t.linkTip(d.link_speed, `${source} ${d.source_if ?? ''} — ${target} ${d.target_if ?? ''}`)} />
       {ticks.map((t, i) => (
         <line key={i} {...t} stroke={color} strokeWidth={2} strokeLinecap="round" />
       ))}
@@ -146,7 +149,9 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
       })()}
 
       <EdgeLabelRenderer>
-        {showLabels && d.link_speed && (
+        {/* 真ん中の札は IF の札が出ていないときだけ。IF の札が出ているときは、端の札に帯域を添える
+            (長い線を拡大すると真ん中が画面の外に出るため) */}
+        {showLabels && !showIf && d.link_speed && (
           <div className={`edge-pill speed-pill${dim ? ' is-dim' : ''}`}
             style={{ transform: `translate(-50%,-50%) translate(${pill.x}px,${pill.y}px)` }}>
             {d.link_speed}
@@ -155,14 +160,14 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
         {showIf && d.source_if && (
           <div className={`edge-if${srcIp ? ' has-ip' : ''}${dim ? ' is-dim' : ''}`}
             style={{ transform: `translate(-50%,-50%) translate(${ifS.x}px,${ifS.y}px)` }}>
-            <span className="if-name">{d.source_if}</span>
+            <span className="if-name">{d.source_if}{d.link_speed && <span className="if-speed"> · {d.link_speed}</span>}</span>
             {srcIp && <span className="if-ip">{srcIp}</span>}
           </div>
         )}
         {showIf && d.target_if && (
           <div className={`edge-if${tgtIp ? ' has-ip' : ''}${dim ? ' is-dim' : ''}`}
             style={{ transform: `translate(-50%,-50%) translate(${ifT.x}px,${ifT.y}px)` }}>
-            <span className="if-name">{d.target_if}</span>
+            <span className="if-name">{d.target_if}{d.link_speed && <span className="if-speed"> · {d.link_speed}</span>}</span>
             {tgtIp && <span className="if-ip">{tgtIp}</span>}
           </div>
         )}
