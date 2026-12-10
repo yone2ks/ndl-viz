@@ -1214,6 +1214,8 @@
         "type": "link",
         "source_if": "Te0/0/0",
         "target_if": "Te1/0/1",
+        "source_interface": "tokyo-rtr1-te0",
+        "target_interface": "tokyo-core1-te1",
         "link_speed": "10G",
         "link_role": "uplink"
       }
@@ -1227,6 +1229,8 @@
         "type": "link",
         "source_if": "Te0/0/0",
         "target_if": "Te1/0/1",
+        "source_interface": "tokyo-rtr2-te0",
+        "target_interface": "tokyo-core2-te1",
         "link_speed": "10G",
         "link_role": "uplink"
       }
@@ -1240,6 +1244,8 @@
         "type": "link",
         "source_if": "Fo1/1/1",
         "target_if": "Fo1/1/1",
+        "source_interface": "tokyo-core1-fo1",
+        "target_interface": "tokyo-core2-fo1",
         "link_speed": "40G",
         "lag_id": "lag-tokyo-core1-po1",
         "source_lag": "lag-tokyo-core1-po1",
@@ -1255,6 +1261,8 @@
         "type": "link",
         "source_if": "Fo1/1/2",
         "target_if": "Fo1/1/2",
+        "source_interface": "tokyo-core1-fo2",
+        "target_interface": "tokyo-core2-fo2",
         "link_speed": "40G",
         "lag_id": "lag-tokyo-core1-po1",
         "source_lag": "lag-tokyo-core1-po1",
@@ -1270,6 +1278,8 @@
         "type": "link",
         "source_if": "Te1/0/2",
         "target_if": "Te1/0/1",
+        "source_interface": "tokyo-core1-te2",
+        "target_interface": "tokyo-dist1-te1",
         "link_speed": "10G"
       }
     },
@@ -1282,6 +1292,8 @@
         "type": "link",
         "source_if": "Te1/0/3",
         "target_if": "Te1/0/1",
+        "source_interface": "tokyo-core1-te3",
+        "target_interface": "tokyo-dist2-te1",
         "link_speed": "10G"
       }
     },
@@ -1294,6 +1306,8 @@
         "type": "link",
         "source_if": "Te1/0/2",
         "target_if": "Te1/0/2",
+        "source_interface": "tokyo-core2-te2",
+        "target_interface": "tokyo-dist1-te2",
         "link_speed": "10G"
       }
     },
@@ -1306,6 +1320,8 @@
         "type": "link",
         "source_if": "Te1/0/3",
         "target_if": "Te1/0/2",
+        "source_interface": "tokyo-core2-te3",
+        "target_interface": "tokyo-dist2-te2",
         "link_speed": "10G"
       }
     },
@@ -1318,6 +1334,8 @@
         "type": "link",
         "source_if": "Te1/0/3",
         "target_if": "Te1/0/3",
+        "source_interface": "tokyo-dist1-te3",
+        "target_interface": "tokyo-dist2-te3",
         "link_speed": "10G",
         "link_role": "trunk"
       }
@@ -1331,6 +1349,8 @@
         "type": "link",
         "source_if": "Te1/0/5",
         "target_if": "Te1/1/1",
+        "source_interface": "tokyo-dist1-te5",
+        "target_interface": "tokyo-acc1-te1",
         "link_speed": "10G",
         "link_role": "trunk"
       }
@@ -1344,6 +1364,8 @@
         "type": "link",
         "source_if": "Te1/0/6",
         "target_if": "Te1/1/1",
+        "source_interface": "tokyo-dist1-te6",
+        "target_interface": "tokyo-acc2-te1",
         "link_speed": "10G",
         "link_role": "trunk"
       }
@@ -1357,6 +1379,8 @@
         "type": "link",
         "source_if": "Te1/0/7",
         "target_if": "Te1/1/1",
+        "source_interface": "tokyo-dist1-te7",
+        "target_interface": "tokyo-acc3-te1",
         "link_speed": "10G",
         "link_role": "trunk"
       }
@@ -1370,6 +1394,8 @@
         "type": "link",
         "source_if": "Te1/0/5",
         "target_if": "Te1/1/2",
+        "source_interface": "tokyo-dist2-te5",
+        "target_interface": "tokyo-acc1-te2",
         "link_speed": "10G",
         "link_role": "trunk"
       }
@@ -1383,6 +1409,8 @@
         "type": "link",
         "source_if": "Te1/0/6",
         "target_if": "Te1/1/2",
+        "source_interface": "tokyo-dist2-te6",
+        "target_interface": "tokyo-acc2-te2",
         "link_speed": "10G",
         "link_role": "trunk"
       }
@@ -1396,6 +1424,8 @@
         "type": "link",
         "source_if": "Te1/0/7",
         "target_if": "Te1/1/2",
+        "source_interface": "tokyo-dist2-te7",
+        "target_interface": "tokyo-acc3-te2",
         "link_speed": "10G",
         "link_role": "trunk"
       }
@@ -1409,6 +1439,8 @@
         "type": "link",
         "source_if": "Gi0/0/0",
         "target_if": "Gi1/0/49",
+        "source_interface": "osaka-rtr1-ge0",
+        "target_interface": "osaka-sw-gi49",
         "link_speed": "1G"
       }
     },
@@ -1421,6 +1453,8 @@
         "type": "link",
         "source_if": "Gi0/0/0",
         "target_if": "Gi1/0/50",
+        "source_interface": "osaka-rtr2-ge0",
+        "target_interface": "osaka-sw-gi50",
         "link_speed": "1G"
       }
     },
@@ -1433,6 +1467,8 @@
         "type": "link",
         "source_if": "Gi0/0/1",
         "target_if": "Gi1/0/1",
+        "source_interface": "nagoya-rtr-ge1",
+        "target_interface": "nagoya-sw-gi1",
         "link_speed": "1G"
       }
     },
@@ -1445,6 +1481,8 @@
         "type": "link",
         "source_if": "Gi0/0/1",
         "target_if": "Gi0/0/1",
+        "source_interface": "tokyo-rtr1-ge1",
+        "target_interface": "osaka-rtr1-ge1",
         "link_speed": "1G",
         "description": "KDDI leased line, circuit KD-0123-4567, 1 Gbps guaranteed"
       }
@@ -1458,6 +1496,8 @@
         "type": "link",
         "source_if": "Gi0/0/1",
         "target_if": "Gi0/0/1",
+        "source_interface": "tokyo-rtr2-ge1",
+        "target_interface": "osaka-rtr2-ge1",
         "link_speed": "1G",
         "description": "NTT leased line, circuit NT-9876-5432, 1 Gbps guaranteed. Different conduit from the KDDI line"
       }
@@ -1471,6 +1511,8 @@
         "type": "link",
         "source_if": "Gi0/0/2",
         "target_if": "tokyo",
+        "source_interface": "tokyo-rtr1-ge2",
+        "target_interface": "net-ntt-ipvpn-tokyo",
         "link_speed": "1G",
         "description": "Access line IPVPN-01-T, metro Ethernet, 300 Mbps contracted"
       }
@@ -1484,6 +1526,8 @@
         "type": "link",
         "source_if": "Gi0/0/2",
         "target_if": "osaka",
+        "source_interface": "osaka-rtr2-ge2",
+        "target_interface": "net-ntt-ipvpn-osaka",
         "link_speed": "1G",
         "description": "Access line IPVPN-01-O, metro Ethernet, 300 Mbps contracted"
       }
@@ -1497,6 +1541,8 @@
         "type": "link",
         "source_if": "Gi0/0/0",
         "target_if": "nagoya",
+        "source_interface": "nagoya-rtr-ge0",
+        "target_interface": "net-ntt-ipvpn-nagoya",
         "link_speed": "1G",
         "description": "Access line IPVPN-01-N, FLET'S, 100 Mbps contracted"
       }
@@ -1510,6 +1556,8 @@
         "type": "link",
         "source_if": "Gi0/0/0",
         "target_if": "fukuoka",
+        "source_interface": "fukuoka-rtr-ge0",
+        "target_interface": "net-ntt-ipvpn-fukuoka",
         "link_speed": "1G",
         "description": "Access line IPVPN-01-F, FLET'S, 100 Mbps contracted"
       }
@@ -1523,6 +1571,8 @@
         "type": "link",
         "source_if": "Te1/0/8",
         "target_if": "tokyo",
+        "source_interface": "tokyo-dist1-te8",
+        "target_interface": "net-kddi-wideether-tokyo",
         "link_speed": "10G",
         "description": "Access line WE-100-T, 1 Gbps contracted"
       }
@@ -1536,6 +1586,8 @@
         "type": "link",
         "source_if": "Gi1/0/48",
         "target_if": "nagoya",
+        "source_interface": "nagoya-sw-gi48",
+        "target_interface": "net-kddi-wideether-nagoya",
         "link_speed": "1G",
         "description": "Access line WE-100-N, 500 Mbps contracted"
       }
@@ -1549,6 +1601,8 @@
         "type": "link",
         "source_if": "Gi0/0/2",
         "target_if": "tokyo",
+        "source_interface": "tokyo-rtr2-ge2",
+        "target_interface": "net-iij-internet-tokyo",
         "link_speed": "1G",
         "description": "IIJ access line IJ-T-0001, best effort"
       }
@@ -1562,6 +1616,8 @@
         "type": "link",
         "source_if": "Gi0/0/1",
         "target_if": "fukuoka",
+        "source_interface": "fukuoka-rtr-ge1",
+        "target_interface": "net-iij-internet-fukuoka",
         "link_speed": "1G",
         "description": "IIJ access line IJ-F-0002, best effort"
       }
@@ -1575,6 +1631,8 @@
         "type": "link",
         "source_if": "Gi0/0/3",
         "target_if": "tokyo",
+        "source_interface": "tokyo-rtr1-ge3",
+        "target_interface": "net-aws-dx-tokyo",
         "link_speed": "1G",
         "description": "Cross-connect at Equinix TY2, rack A3 patch 12"
       }

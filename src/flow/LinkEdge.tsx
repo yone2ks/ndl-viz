@@ -51,7 +51,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const lod = useStore(lodSelector)
   const t = useT()
   const { hoveredId, overlays, vlanOnLink, ifIp, focusVlanId, selectVlan,
-    query, matchedIds, vniFocusNodes, bundle, vrfFocusNodes, speedScale } = useFlowCtx()
+    query, matchedIds, vniFocusNodes, bundle, vrfFocusLinks, speedScale } = useFlowCtx()
   const labelPos = useContext(LinkLabelCtx)?.get(id)
   if (!sourceNode || !targetNode) return null
 
@@ -75,9 +75,9 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const searchHit = searchActive && matchedIds.has(id)
   // LAG / Ethernet Segment の組にフォーカス中は、組のリンクだけを残す
   const inBundle = !!bundle?.links.has(id)
-  // VRF のフォーカス中は、両端ともその VRF に残る機器のリンクだけを残す
+  // VRF のフォーカス中は、その VRF の IF が載る線と、その VRF の VLAN が通る線だけを残す
   const dim = searchActive ? !searchHit : bundle ? !inBundle
-    : vrfFocusNodes ? !(vrfFocusNodes.has(source) && vrfFocusNodes.has(target))
+    : vrfFocusLinks ? !vrfFocusLinks.has(id)
     : (hoveredId !== null && !touches)
 
   // L3 overlay ON のとき IF ラベルに IP を併記

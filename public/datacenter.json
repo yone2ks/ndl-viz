@@ -2706,6 +2706,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "swp51",
+        "source_interface": "spine1-swp1",
+        "target_interface": "leaf1-swp51",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2719,6 +2721,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "swp51",
+        "source_interface": "spine1-swp2",
+        "target_interface": "leaf2-swp51",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2732,6 +2736,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "swp51",
+        "source_interface": "spine1-swp3",
+        "target_interface": "leaf3-swp51",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2745,6 +2751,8 @@
         "type": "link",
         "source_if": "swp4",
         "target_if": "swp51",
+        "source_interface": "spine1-swp4",
+        "target_interface": "leaf4-swp51",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2758,6 +2766,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "swp52",
+        "source_interface": "spine2-swp1",
+        "target_interface": "leaf1-swp52",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2771,6 +2781,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "swp52",
+        "source_interface": "spine2-swp2",
+        "target_interface": "leaf2-swp52",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2784,6 +2796,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "swp52",
+        "source_interface": "spine2-swp3",
+        "target_interface": "leaf3-swp52",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2797,6 +2811,8 @@
         "type": "link",
         "source_if": "swp4",
         "target_if": "swp52",
+        "source_interface": "spine2-swp4",
+        "target_interface": "leaf4-swp52",
         "link_speed": "100G",
         "link_role": "underlay"
       }
@@ -2810,6 +2826,8 @@
         "type": "link",
         "source_if": "swp49",
         "target_if": "swp49",
+        "source_interface": "leaf1-swp49",
+        "target_interface": "leaf2-swp49",
         "link_speed": "100G",
         "link_role": "peer-link",
         "lag_id": "lag-leaf1-peerlink",
@@ -2826,6 +2844,8 @@
         "type": "link",
         "source_if": "swp50",
         "target_if": "swp50",
+        "source_interface": "leaf1-swp50",
+        "target_interface": "leaf2-swp50",
         "link_speed": "100G",
         "link_role": "peer-link",
         "lag_id": "lag-leaf1-peerlink",
@@ -2842,6 +2862,8 @@
         "type": "link",
         "source_if": "swp49",
         "target_if": "swp49",
+        "source_interface": "leaf3-swp49",
+        "target_interface": "leaf4-swp49",
         "link_speed": "100G",
         "link_role": "peer-link",
         "lag_id": "lag-leaf3-peerlink",
@@ -2858,6 +2880,8 @@
         "type": "link",
         "source_if": "swp50",
         "target_if": "swp50",
+        "source_interface": "leaf3-swp50",
+        "target_interface": "leaf4-swp50",
         "link_speed": "100G",
         "link_role": "peer-link",
         "lag_id": "lag-leaf3-peerlink",
@@ -2874,6 +2898,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "vmnic0",
+        "source_interface": "leaf1-swp1",
+        "target_interface": "esxi-01-vmnic0",
         "link_speed": "25G",
         "link_role": "access",
         "lag_id": "lag-leaf1-esxi01",
@@ -2890,6 +2916,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "vmnic1",
+        "source_interface": "leaf2-swp1",
+        "target_interface": "esxi-01-vmnic1",
         "link_speed": "25G",
         "link_role": "access",
         "lag_id": "lag-leaf2-esxi01",
@@ -2906,6 +2934,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "vmnic0",
+        "source_interface": "leaf1-swp2",
+        "target_interface": "esxi-02-vmnic0",
         "link_speed": "25G",
         "link_role": "access",
         "lag_id": "lag-leaf1-esxi02",
@@ -2922,6 +2952,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "vmnic1",
+        "source_interface": "leaf2-swp2",
+        "target_interface": "esxi-02-vmnic1",
         "link_speed": "25G",
         "link_role": "access",
         "lag_id": "lag-leaf2-esxi02",
@@ -2938,6 +2970,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "vmnic0",
+        "source_interface": "leaf1-swp3",
+        "target_interface": "esxi-03-vmnic0",
         "link_speed": "25G",
         "link_role": "access",
         "lag_id": "lag-leaf1-esxi03",
@@ -2954,6 +2988,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "vmnic1",
+        "source_interface": "leaf2-swp3",
+        "target_interface": "esxi-03-vmnic1",
         "link_speed": "25G",
         "link_role": "access",
         "lag_id": "lag-leaf2-esxi03",
@@ -2970,6 +3006,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "eth0",
+        "source_interface": "leaf3-swp1",
+        "target_interface": "bm-a1-eth0",
         "link_speed": "10G",
         "link_role": "access",
         "lag_id": "lag-leaf3-bm-a1",
@@ -2987,6 +3025,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "eth1",
+        "source_interface": "leaf4-swp1",
+        "target_interface": "bm-a1-eth1",
         "link_speed": "10G",
         "link_role": "access",
         "lag_id": "lag-leaf4-bm-a1",
@@ -3004,6 +3044,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "eth0",
+        "source_interface": "leaf4-swp2",
+        "target_interface": "bm-b1-eth0",
         "link_speed": "10G",
         "link_role": "access"
       }
@@ -3017,6 +3059,8 @@
         "type": "link",
         "source_if": "swp10",
         "target_if": "ge-0/0/0",
+        "source_interface": "leaf3-swp10",
+        "target_interface": "border1-ge-0-0-0",
         "link_speed": "10G",
         "link_role": "uplink"
       }
@@ -3030,6 +3074,8 @@
         "type": "link",
         "source_if": "swp10",
         "target_if": "ge-0/0/0",
+        "source_interface": "leaf4-swp10",
+        "target_interface": "border2-ge-0-0-0",
         "link_speed": "10G",
         "link_role": "uplink"
       }
@@ -3043,6 +3089,8 @@
         "type": "link",
         "source_if": "ge-0/0/1",
         "target_if": "to-border1",
+        "source_interface": "border1-ge-0-0-1",
+        "target_interface": "net-internet-border1",
         "link_speed": "1G",
         "link_role": "uplink",
         "description": "ISP-A circuit A-1001"
@@ -3057,6 +3105,8 @@
         "type": "link",
         "source_if": "ge-0/0/1",
         "target_if": "to-border2",
+        "source_interface": "border2-ge-0-0-1",
+        "target_interface": "net-internet-border2",
         "link_speed": "1G",
         "link_role": "uplink",
         "description": "ISP-A circuit A-1002"
@@ -3070,7 +3120,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "vmk0",
-        "target_if": "vmk0"
+        "target_if": "vmk0",
+        "source_interface": "esxi-01-vmk0",
+        "target_interface": "vsw-esxi01-prod-vmk0"
       }
     },
     {
@@ -3081,7 +3133,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "vmk0",
-        "target_if": "vmk0"
+        "target_if": "vmk0",
+        "source_interface": "esxi-02-vmk0",
+        "target_interface": "vsw-esxi02-prod-vmk0"
       }
     },
     {
@@ -3092,7 +3146,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "vmk0",
-        "target_if": "vmk0"
+        "target_if": "vmk0",
+        "source_interface": "esxi-03-vmk0",
+        "target_interface": "vsw-esxi03-prod-vmk0"
       }
     },
     {
@@ -3103,7 +3159,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "port1",
-        "target_if": "vfw-a1.port1"
+        "target_if": "vfw-a1.port1",
+        "source_interface": "vfw-a1-port1",
+        "target_interface": "port-vfw-a1-port1"
       }
     },
     {
@@ -3114,7 +3172,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "port2",
-        "target_if": "vfw-a1.port2"
+        "target_if": "vfw-a1.port2",
+        "source_interface": "vfw-a1-port2",
+        "target_interface": "port-vfw-a1-port2"
       }
     },
     {
@@ -3125,7 +3185,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "port1",
-        "target_if": "vfw-a2.port1"
+        "target_if": "vfw-a2.port1",
+        "source_interface": "vfw-a2-port1",
+        "target_interface": "port-vfw-a2-port1"
       }
     },
     {
@@ -3136,7 +3198,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "port2",
-        "target_if": "vfw-a2.port2"
+        "target_if": "vfw-a2.port2",
+        "source_interface": "vfw-a2-port2",
+        "target_interface": "port-vfw-a2-port2"
       }
     },
     {
@@ -3147,7 +3211,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "eth0",
-        "target_if": "app-a1.eth0"
+        "target_if": "app-a1.eth0",
+        "source_interface": "app-a1-eth0",
+        "target_interface": "port-app-a1-eth0"
       }
     },
     {
@@ -3158,7 +3224,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "eth0",
-        "target_if": "app-b1.eth0"
+        "target_if": "app-b1.eth0",
+        "source_interface": "app-b1-eth0",
+        "target_interface": "port-app-b1-eth0"
       }
     },
     {
@@ -3169,7 +3237,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "eth0",
-        "target_if": "app-a2.eth0"
+        "target_if": "app-a2.eth0",
+        "source_interface": "app-a2-eth0",
+        "target_interface": "port-app-a2-eth0"
       }
     },
     {
@@ -3180,7 +3250,9 @@
         "layer": "layer1",
         "type": "link",
         "source_if": "eth0",
-        "target_if": "app-b2.eth0"
+        "target_if": "app-b2.eth0",
+        "source_interface": "app-b2-eth0",
+        "target_interface": "port-app-b2-eth0"
       }
     },
     {

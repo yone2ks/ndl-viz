@@ -929,3 +929,14 @@ button.vni-tab { cursor: pointer; line-height: inherit; }
 }
 [data-theme="light"] .edge-if.session-end { color: #334155; }
 [data-theme="light"] .badge-peer { color: #c2410c; border-color: rgba(194, 65, 12, 0.4); }
+
+/* ── VRF のフォーカス中の IF / SVI のチップ: その VRF の IF は VRF の色で、ほかの IF は薄く ──
+   (light テーマの .if-chip より後に置いて上書きする) */
+.if-chip.is-vrf, .svi-chip.is-vrf,
+[data-theme="light"] .if-chip.is-vrf, [data-theme="light"] .svi-chip.is-vrf {
+  color: var(--vrf);
+  background: color-mix(in srgb, var(--vrf) 14%, transparent);
+  border-color: var(--vrf);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vrf) 35%, transparent);
+}
+.if-chip.is-off, .svi-chip.is-off { opacity: 0.35; }
