@@ -9,7 +9,7 @@
 
 表示するのは MLNDL に書かれた情報だけです。書かれていないこと (ノードの代表アドレス、セッションの underlay / overlay など) は推定して埋めません。
 
-**デモ**: https://yone2ks.github.io/ndl-viz/?data=sample.json
+**デモ**: https://yone2ks.github.io/ndl-viz/?data=datacenter.json
 
 ![Layer 2・3 を重ねて開き、制御プレーンを足して ▾ のメニューを開き、機器を選んで値を見て、もう一度押して近づく](docs/images/demo.gif)
 
@@ -19,10 +19,9 @@
 
 | 見本 | 内容 |
 |---|---|
-| [sample.json](https://yone2ks.github.io/ndl-viz/?data=sample.json) | はじめての方に。機器 7 台の Spine-Leaf で、EVPN / VXLAN・MLAG (Ethernet Segment)・eBGP の重ね方をひととおり見る |
-| [virtualized-dc.json](https://yone2ks.github.io/ndl-viz/?data=virtualized-dc.json) | ESXi 3 台と ToR 2 台 (MLAG) の仮想化 DC。冗長の組の FW 2 台が同じホストに載っていること、border への 1 本のリンクに 3 つの VRF のセッションが載っていることを、層をまたいで読む |
-| [evpn-multisite.json](https://yone2ks.github.io/ndl-viz/?data=evpn-multisite.json) | EVPN Multi-Site の 2 サイト。サイトの中と DCI をオーバーレイのドメインに分け、anycast の BGW がつなぐ |
-| [wan-sites.json](https://yone2ks.github.io/ndl-viz/?data=wan-sites.json) | 4 拠点とクラウドを、専用線・事業者網 (IP-VPN・広域イーサ・インターネット・閉域接続) でつないだ WAN |
+| [datacenter.json](https://yone2ks.github.io/ndl-viz/?data=datacenter.json) | はじめての方に。データセンター 1 つ。Spine-Leaf の EVPN-VXLAN の上に ESXi・vSwitch・VM とベアメタルが載る。VLAN 110 が VXLAN で 2 つのラックにまたがること、冗長の組の FW 2 台が同じホストに載っていること、border への 1 本のリンクに 3 つの VRF のセッションが載っていることを、層をまたいで読む。凡例の「枠」で rack・cluster・tenant を囲める |
+| [enterprise.json](https://yone2ks.github.io/ndl-viz/?data=enterprise.json) | 企業網。本社のキャンパスの 3 層 (core / distribution / access) と 3 つの拠点を、専用線・事業者網 (IP-VPN・広域イーサ・インターネット VPN) でつなぎ、AWS へ閉域接続。OSPF・BGP・VRRP |
+| [evpn-multisite.json](https://yone2ks.github.io/ndl-viz/?data=evpn-multisite.json) | 2 拠点の DC の EVPN Multi-Site。サイトの中と DCI をオーバーレイのドメインに分け、anycast の BGW がつなぐ |
 
 手元の JSON は、デモの画面にドロップしても開けます。ファイルはブラウザの中で読むだけで、どこにも送りません。
 
@@ -37,7 +36,7 @@ npm run dev
 ```
 
 http://localhost:5173 を開き、JSON をドロップするか、右上の「JSON を開く」から読み込みます。
-`public/` に置いた JSON は `?data=wan-sites.json` のように URL で指定して開けます。
+`public/` に置いた JSON は `?data=enterprise.json` のように URL で指定して開けます。
 
 JSON は mlndl で YAML から作ります。
 
@@ -47,7 +46,7 @@ python -m mlndl export --format cytoscape topology.yaml > public/topology.json
 
 ## 画面
 
-![Spine-Leaf の EVPN のトポロジーに Layer 2・Layer 3・制御プレーン (BGP) を重ねた画面](docs/images/overview.png)
+![Spine-Leaf の EVPN と、その上の ESXi・vSwitch・VM に Layer 2・Layer 3・制御プレーン (BGP) を重ねた画面](docs/images/overview.png)
 
 - サイト (`labels.site`) ごとに枠を描き、事業者網 (`role: provider-network`) は拠点の上に雲で描きます。サイトの中では、同じラック (`labels.rack`) の機器を同じ段の中で隣どうしに並べます (ラックの左右の順は全部の段で同じ。spine などラックをまたいでつながる機器は真ん中に置いたまま)
 - 凡例の「枠」で `labels` のほかの軸 (`cluster`・`rack`・`tenant` など) を選ぶと、値ごとに同じ色の破線の枠で囲みます。並べ方は変わりません。同じ値の機器が離れていれば、枠を分けて描きます。障害軸 (`region`・`az`・`pod`・`rack`) と `cluster` はホストの値を上に載る vSwitch・VM にも広げ、`tenant` などほかの軸は機器自身の値だけを見ます (`key:value` の検索も同じ)

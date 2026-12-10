@@ -1,0 +1,4729 @@
+{
+  "meta": {
+    "ndl_version": "1.0",
+    "mlndl_version": "0.1.0"
+  },
+  "nodes": [
+    {
+      "data": {
+        "id": "spine1",
+        "label": "Spine-1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "spine",
+        "implementation": "physical",
+        "device_type": "cumulus_linux",
+        "l3_interfaces": [
+          {
+            "id": "spine1-lo",
+            "name": "lo",
+            "attachment": "unattached",
+            "ip": "10.0.0.1/32"
+          },
+          {
+            "id": "spine1-swp1-l3",
+            "name": "swp1",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine1-swp1"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.0/31"
+          },
+          {
+            "id": "spine1-swp2-l3",
+            "name": "swp2",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine1-swp2"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.2/31"
+          },
+          {
+            "id": "spine1-swp3-l3",
+            "name": "swp3",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine1-swp3"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.4/31"
+          },
+          {
+            "id": "spine1-swp4-l3",
+            "name": "swp4",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine1-swp4"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.6/31"
+          }
+        ],
+        "local_as": 65000,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-spine1-leaf1",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp1-l3",
+              "interface_name": "swp1",
+              "ip": "10.1.1.0/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.1/31",
+              "local_as": 65001
+            }
+          },
+          {
+            "id": "bgp-peer-spine1-leaf2",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp2-l3",
+              "interface_name": "swp2",
+              "ip": "10.1.1.2/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.3/31",
+              "local_as": 65001
+            }
+          },
+          {
+            "id": "bgp-peer-spine1-leaf3",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf3"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp3-l3",
+              "interface_name": "swp3",
+              "ip": "10.1.1.4/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.5/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-spine1-leaf4",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf4"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp4-l3",
+              "interface_name": "swp4",
+              "ip": "10.1.1.6/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.7/31",
+              "local_as": 65002
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "spine2",
+        "label": "Spine-2",
+        "layer": "layer1",
+        "type": "node",
+        "role": "spine",
+        "implementation": "physical",
+        "device_type": "cumulus_linux",
+        "l3_interfaces": [
+          {
+            "id": "spine2-lo",
+            "name": "lo",
+            "attachment": "unattached",
+            "ip": "10.0.0.2/32"
+          },
+          {
+            "id": "spine2-swp1-l3",
+            "name": "swp1",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine2-swp1"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.0/31"
+          },
+          {
+            "id": "spine2-swp2-l3",
+            "name": "swp2",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine2-swp2"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.2/31"
+          },
+          {
+            "id": "spine2-swp3-l3",
+            "name": "swp3",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine2-swp3"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.4/31"
+          },
+          {
+            "id": "spine2-swp4-l3",
+            "name": "swp4",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "spine2-swp4"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.6/31"
+          }
+        ],
+        "local_as": 65000,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-spine2-leaf1",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp1-l3",
+              "interface_name": "swp1",
+              "ip": "10.1.2.0/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.1/31",
+              "local_as": 65001
+            }
+          },
+          {
+            "id": "bgp-peer-spine2-leaf2",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp2-l3",
+              "interface_name": "swp2",
+              "ip": "10.1.2.2/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.3/31",
+              "local_as": 65001
+            }
+          },
+          {
+            "id": "bgp-peer-spine2-leaf3",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf3"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp3-l3",
+              "interface_name": "swp3",
+              "ip": "10.1.2.4/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.5/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-spine2-leaf4",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf4"
+            },
+            "bfd": false,
+            "local": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp4-l3",
+              "interface_name": "swp4",
+              "ip": "10.1.2.6/31",
+              "local_as": 65000
+            },
+            "peer": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.7/31",
+              "local_as": 65002
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "leaf1",
+        "label": "Leaf-1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "leaf",
+        "implementation": "physical",
+        "device_type": "cumulus_linux",
+        "labels": {
+          "rack": "rack-a01"
+        },
+        "lags": [
+          {
+            "id": "lag-leaf1-peerlink",
+            "name": "peerlink",
+            "members": [
+              "swp49",
+              "swp50"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          },
+          {
+            "id": "lag-leaf1-esxi01",
+            "name": "bond1",
+            "members": [
+              "swp1"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-esxi01"
+          },
+          {
+            "id": "lag-leaf1-esxi02",
+            "name": "bond2",
+            "members": [
+              "swp2"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-esxi02"
+          },
+          {
+            "id": "lag-leaf1-esxi03",
+            "name": "bond3",
+            "members": [
+              "swp3"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-esxi03"
+          }
+        ],
+        "vteps": [
+          {
+            "id": "vtep-leaf1-leaf2",
+            "source": "lo",
+            "address": "10.0.255.12/32",
+            "shared_with": [
+              "leaf2"
+            ]
+          }
+        ],
+        "l3_interfaces": [
+          {
+            "id": "leaf1-lo",
+            "name": "lo",
+            "attachment": "unattached",
+            "roles": [
+              "vtep_source"
+            ],
+            "ip": "10.0.0.11/32"
+          },
+          {
+            "id": "leaf1-swp51-l3",
+            "name": "swp51",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf1-swp51"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.1/31"
+          },
+          {
+            "id": "leaf1-swp52-l3",
+            "name": "swp52",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf1-swp52"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.1/31"
+          },
+          {
+            "id": "leaf1-vlan10",
+            "name": "vlan10",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-10"
+            },
+            "ip": "10.10.0.1/24",
+            "gateway_redundancy": [
+              {
+                "mode": "anycast_gateway"
+              }
+            ]
+          },
+          {
+            "id": "leaf1-vlan100",
+            "name": "vlan100",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-100"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.100.0.2/29",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "leaf1-vlan200",
+            "name": "vlan200",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-200"
+            },
+            "ip": "10.200.0.1/24",
+            "vrf": "vrf-tenant-b",
+            "gateway_redundancy": [
+              {
+                "mode": "anycast_gateway"
+              }
+            ]
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-a",
+          "vrf-tenant-b"
+        ],
+        "vlans": [
+          "vlan-10",
+          "vlan-100",
+          "vlan-110",
+          "vlan-200"
+        ],
+        "local_as": 65001,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-spine1-leaf1",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.1/31",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp1-l3",
+              "interface_name": "swp1",
+              "ip": "10.1.1.0/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-spine2-leaf1",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.1/31",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp1-l3",
+              "interface_name": "swp1",
+              "ip": "10.1.2.0/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-vfw-a1-leaf1",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.2/29",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "vfw-a1",
+              "l3_interface": "vfw-a1-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.4/29",
+              "local_as": 65010
+            }
+          },
+          {
+            "id": "bgp-peer-vfw-a2-leaf1",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.2/29",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "vfw-a2",
+              "l3_interface": "vfw-a2-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.5/29",
+              "local_as": 65010
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "leaf2",
+        "label": "Leaf-2",
+        "layer": "layer1",
+        "type": "node",
+        "role": "leaf",
+        "implementation": "physical",
+        "device_type": "cumulus_linux",
+        "labels": {
+          "rack": "rack-a01"
+        },
+        "lags": [
+          {
+            "id": "lag-leaf2-peerlink",
+            "name": "peerlink",
+            "members": [
+              "swp49",
+              "swp50"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          },
+          {
+            "id": "lag-leaf2-esxi01",
+            "name": "bond1",
+            "members": [
+              "swp1"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-esxi01"
+          },
+          {
+            "id": "lag-leaf2-esxi02",
+            "name": "bond2",
+            "members": [
+              "swp2"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-esxi02"
+          },
+          {
+            "id": "lag-leaf2-esxi03",
+            "name": "bond3",
+            "members": [
+              "swp3"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-esxi03"
+          }
+        ],
+        "vteps": [
+          {
+            "id": "vtep-leaf1-leaf2",
+            "source": "lo",
+            "address": "10.0.255.12/32",
+            "shared_with": [
+              "leaf1"
+            ]
+          }
+        ],
+        "l3_interfaces": [
+          {
+            "id": "leaf2-lo",
+            "name": "lo",
+            "attachment": "unattached",
+            "roles": [
+              "vtep_source"
+            ],
+            "ip": "10.0.0.12/32"
+          },
+          {
+            "id": "leaf2-swp51-l3",
+            "name": "swp51",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf2-swp51"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.3/31"
+          },
+          {
+            "id": "leaf2-swp52-l3",
+            "name": "swp52",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf2-swp52"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.3/31"
+          },
+          {
+            "id": "leaf2-vlan10",
+            "name": "vlan10",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-10"
+            },
+            "ip": "10.10.0.1/24",
+            "gateway_redundancy": [
+              {
+                "mode": "anycast_gateway"
+              }
+            ]
+          },
+          {
+            "id": "leaf2-vlan100",
+            "name": "vlan100",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-100"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.100.0.3/29",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "leaf2-vlan200",
+            "name": "vlan200",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-200"
+            },
+            "ip": "10.200.0.1/24",
+            "vrf": "vrf-tenant-b",
+            "gateway_redundancy": [
+              {
+                "mode": "anycast_gateway"
+              }
+            ]
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-a",
+          "vrf-tenant-b"
+        ],
+        "vlans": [
+          "vlan-10",
+          "vlan-100",
+          "vlan-110",
+          "vlan-200"
+        ],
+        "local_as": 65001,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-spine1-leaf2",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.3/31",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp2-l3",
+              "interface_name": "swp2",
+              "ip": "10.1.1.2/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-spine2-leaf2",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.3/31",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp2-l3",
+              "interface_name": "swp2",
+              "ip": "10.1.2.2/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-vfw-a1-leaf2",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.3/29",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "vfw-a1",
+              "l3_interface": "vfw-a1-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.4/29",
+              "local_as": 65010
+            }
+          },
+          {
+            "id": "bgp-peer-vfw-a2-leaf2",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.3/29",
+              "local_as": 65001
+            },
+            "peer": {
+              "node": "vfw-a2",
+              "l3_interface": "vfw-a2-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.5/29",
+              "local_as": 65010
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "leaf3",
+        "label": "Leaf-3",
+        "layer": "layer1",
+        "type": "node",
+        "role": "leaf",
+        "implementation": "physical",
+        "device_type": "cumulus_linux",
+        "labels": {
+          "rack": "rack-a02"
+        },
+        "lags": [
+          {
+            "id": "lag-leaf3-peerlink",
+            "name": "peerlink",
+            "members": [
+              "swp49",
+              "swp50"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          },
+          {
+            "id": "lag-leaf3-bm-a1",
+            "name": "bond1",
+            "members": [
+              "swp1"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-bm-a1"
+          }
+        ],
+        "subinterfaces": [
+          {
+            "id": "subif-leaf3-swp10-901",
+            "parent": "leaf3-swp10",
+            "vlan_id": 901,
+            "name": "swp10.901"
+          },
+          {
+            "id": "subif-leaf3-swp10-902",
+            "parent": "leaf3-swp10",
+            "vlan_id": 902,
+            "name": "swp10.902"
+          },
+          {
+            "id": "subif-leaf3-swp10-903",
+            "parent": "leaf3-swp10",
+            "vlan_id": 903,
+            "name": "swp10.903"
+          }
+        ],
+        "vteps": [
+          {
+            "id": "vtep-leaf3-leaf4",
+            "source": "lo",
+            "address": "10.0.255.34/32",
+            "shared_with": [
+              "leaf4"
+            ]
+          }
+        ],
+        "l3_interfaces": [
+          {
+            "id": "leaf3-lo",
+            "name": "lo",
+            "attachment": "unattached",
+            "roles": [
+              "vtep_source"
+            ],
+            "ip": "10.0.0.13/32"
+          },
+          {
+            "id": "leaf3-swp51-l3",
+            "name": "swp51",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf3-swp51"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.5/31"
+          },
+          {
+            "id": "leaf3-swp52-l3",
+            "name": "swp52",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf3-swp52"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.5/31"
+          },
+          {
+            "id": "leaf3-vlan200",
+            "name": "vlan200",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-200"
+            },
+            "ip": "10.200.0.1/24",
+            "vrf": "vrf-tenant-b",
+            "gateway_redundancy": [
+              {
+                "mode": "anycast_gateway"
+              }
+            ]
+          },
+          {
+            "id": "leaf3-swp10-901",
+            "name": "swp10.901",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-leaf3-swp10-901"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.1.0/31"
+          },
+          {
+            "id": "leaf3-swp10-902",
+            "name": "swp10.902",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-leaf3-swp10-902"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.1.2/31",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "leaf3-swp10-903",
+            "name": "swp10.903",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-leaf3-swp10-903"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.1.4/31",
+            "vrf": "vrf-tenant-b"
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-b",
+          "vrf-tenant-a"
+        ],
+        "vlans": [
+          "vlan-110"
+        ],
+        "local_as": 65002,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-spine1-leaf3",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf3"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.5/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp3-l3",
+              "interface_name": "swp3",
+              "ip": "10.1.1.4/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-spine2-leaf3",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf3"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.5/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp3-l3",
+              "interface_name": "swp3",
+              "ip": "10.1.2.4/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-leaf3-border1",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf3-border1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp10-901",
+              "interface_name": "swp10.901",
+              "ip": "10.255.1.0/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "border1",
+              "l3_interface": "border1-ge-0-0-0-901",
+              "interface_name": "ge-0/0/0.901",
+              "ip": "10.255.1.1/31",
+              "local_as": 65100
+            }
+          },
+          {
+            "id": "bgp-peer-leaf3-border1-tenant-a",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf3-border1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp10-902",
+              "interface_name": "swp10.902",
+              "ip": "10.255.1.2/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "border1",
+              "l3_interface": "border1-ge-0-0-0-902",
+              "interface_name": "ge-0/0/0.902",
+              "ip": "10.255.1.3/31",
+              "local_as": 65100
+            }
+          },
+          {
+            "id": "bgp-peer-leaf3-border1-tenant-b",
+            "instance": "bgp-tenant-b",
+            "vrf": "vrf-tenant-b",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf3-border1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp10-903",
+              "interface_name": "swp10.903",
+              "ip": "10.255.1.4/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "border1",
+              "l3_interface": "border1-ge-0-0-0-903",
+              "interface_name": "ge-0/0/0.903",
+              "ip": "10.255.1.5/31",
+              "local_as": 65100
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "leaf4",
+        "label": "Leaf-4",
+        "layer": "layer1",
+        "type": "node",
+        "role": "leaf",
+        "implementation": "physical",
+        "device_type": "cumulus_linux",
+        "labels": {
+          "rack": "rack-a02"
+        },
+        "lags": [
+          {
+            "id": "lag-leaf4-peerlink",
+            "name": "peerlink",
+            "members": [
+              "swp49",
+              "swp50"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          },
+          {
+            "id": "lag-leaf4-bm-a1",
+            "name": "bond1",
+            "members": [
+              "swp1"
+            ],
+            "lacp": {
+              "mode": "active"
+            },
+            "ethernet_segment": "es-bm-a1"
+          }
+        ],
+        "subinterfaces": [
+          {
+            "id": "subif-leaf4-swp10-901",
+            "parent": "leaf4-swp10",
+            "vlan_id": 901,
+            "name": "swp10.901"
+          },
+          {
+            "id": "subif-leaf4-swp10-902",
+            "parent": "leaf4-swp10",
+            "vlan_id": 902,
+            "name": "swp10.902"
+          },
+          {
+            "id": "subif-leaf4-swp10-903",
+            "parent": "leaf4-swp10",
+            "vlan_id": 903,
+            "name": "swp10.903"
+          }
+        ],
+        "vteps": [
+          {
+            "id": "vtep-leaf3-leaf4",
+            "source": "lo",
+            "address": "10.0.255.34/32",
+            "shared_with": [
+              "leaf3"
+            ]
+          }
+        ],
+        "l3_interfaces": [
+          {
+            "id": "leaf4-lo",
+            "name": "lo",
+            "attachment": "unattached",
+            "roles": [
+              "vtep_source"
+            ],
+            "ip": "10.0.0.14/32"
+          },
+          {
+            "id": "leaf4-swp51-l3",
+            "name": "swp51",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf4-swp51"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.1.7/31"
+          },
+          {
+            "id": "leaf4-swp52-l3",
+            "name": "swp52",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "leaf4-swp52"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.1.2.7/31"
+          },
+          {
+            "id": "leaf4-vlan200",
+            "name": "vlan200",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-200"
+            },
+            "ip": "10.200.0.1/24",
+            "vrf": "vrf-tenant-b",
+            "gateway_redundancy": [
+              {
+                "mode": "anycast_gateway"
+              }
+            ]
+          },
+          {
+            "id": "leaf4-swp10-901",
+            "name": "swp10.901",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-leaf4-swp10-901"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.2.0/31"
+          },
+          {
+            "id": "leaf4-swp10-902",
+            "name": "swp10.902",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-leaf4-swp10-902"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.2.2/31",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "leaf4-swp10-903",
+            "name": "swp10.903",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-leaf4-swp10-903"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.2.4/31",
+            "vrf": "vrf-tenant-b"
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-b",
+          "vrf-tenant-a"
+        ],
+        "vlans": [
+          "vlan-110",
+          "vlan-200"
+        ],
+        "local_as": 65002,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-spine1-leaf4",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine1-leaf4"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp51-l3",
+              "interface_name": "swp51",
+              "ip": "10.1.1.7/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "spine1",
+              "l3_interface": "spine1-swp4-l3",
+              "interface_name": "swp4",
+              "ip": "10.1.1.6/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-spine2-leaf4",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast",
+              "l2vpn_evpn"
+            ],
+            "transport_link": {
+              "link": "link-spine2-leaf4"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp52-l3",
+              "interface_name": "swp52",
+              "ip": "10.1.2.7/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "spine2",
+              "l3_interface": "spine2-swp4-l3",
+              "interface_name": "swp4",
+              "ip": "10.1.2.6/31",
+              "local_as": 65000
+            }
+          },
+          {
+            "id": "bgp-peer-leaf4-border2",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf4-border2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp10-901",
+              "interface_name": "swp10.901",
+              "ip": "10.255.2.0/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "border2",
+              "l3_interface": "border2-ge-0-0-0-901",
+              "interface_name": "ge-0/0/0.901",
+              "ip": "10.255.2.1/31",
+              "local_as": 65100
+            }
+          },
+          {
+            "id": "bgp-peer-leaf4-border2-tenant-a",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf4-border2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp10-902",
+              "interface_name": "swp10.902",
+              "ip": "10.255.2.2/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "border2",
+              "l3_interface": "border2-ge-0-0-0-902",
+              "interface_name": "ge-0/0/0.902",
+              "ip": "10.255.2.3/31",
+              "local_as": 65100
+            }
+          },
+          {
+            "id": "bgp-peer-leaf4-border2-tenant-b",
+            "instance": "bgp-tenant-b",
+            "vrf": "vrf-tenant-b",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf4-border2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp10-903",
+              "interface_name": "swp10.903",
+              "ip": "10.255.2.4/31",
+              "local_as": 65002
+            },
+            "peer": {
+              "node": "border2",
+              "l3_interface": "border2-ge-0-0-0-903",
+              "interface_name": "ge-0/0/0.903",
+              "ip": "10.255.2.5/31",
+              "local_as": 65100
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "border1",
+        "label": "Border-1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "border",
+        "implementation": "physical",
+        "device_type": "juniper_mx",
+        "labels": {
+          "rack": "rack-a02"
+        },
+        "subinterfaces": [
+          {
+            "id": "subif-border1-ge-0-0-0-901",
+            "parent": "border1-ge-0-0-0",
+            "vlan_id": 901,
+            "name": "ge-0/0/0.901"
+          },
+          {
+            "id": "subif-border1-ge-0-0-0-902",
+            "parent": "border1-ge-0-0-0",
+            "vlan_id": 902,
+            "name": "ge-0/0/0.902"
+          },
+          {
+            "id": "subif-border1-ge-0-0-0-903",
+            "parent": "border1-ge-0-0-0",
+            "vlan_id": 903,
+            "name": "ge-0/0/0.903"
+          }
+        ],
+        "l3_interfaces": [
+          {
+            "id": "border1-ge-0-0-0-901",
+            "name": "ge-0/0/0.901",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-border1-ge-0-0-0-901"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.1.1/31"
+          },
+          {
+            "id": "border1-ge-0-0-0-902",
+            "name": "ge-0/0/0.902",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-border1-ge-0-0-0-902"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.1.3/31",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "border1-ge-0-0-0-903",
+            "name": "ge-0/0/0.903",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-border1-ge-0-0-0-903"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.1.5/31",
+            "vrf": "vrf-tenant-b"
+          },
+          {
+            "id": "border1-ge-0-0-1-l3",
+            "name": "ge-0/0/1",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "border1-ge-0-0-1"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "198.51.100.2/30"
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-a",
+          "vrf-tenant-b"
+        ],
+        "local_as": 65100,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-leaf3-border1",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf3-border1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "border1",
+              "l3_interface": "border1-ge-0-0-0-901",
+              "interface_name": "ge-0/0/0.901",
+              "ip": "10.255.1.1/31",
+              "local_as": 65100
+            },
+            "peer": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp10-901",
+              "interface_name": "swp10.901",
+              "ip": "10.255.1.0/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-leaf3-border1-tenant-a",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf3-border1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "border1",
+              "l3_interface": "border1-ge-0-0-0-902",
+              "interface_name": "ge-0/0/0.902",
+              "ip": "10.255.1.3/31",
+              "local_as": 65100
+            },
+            "peer": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp10-902",
+              "interface_name": "swp10.902",
+              "ip": "10.255.1.2/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-leaf3-border1-tenant-b",
+            "instance": "bgp-tenant-b",
+            "vrf": "vrf-tenant-b",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf3-border1"
+            },
+            "bfd": false,
+            "local": {
+              "node": "border1",
+              "l3_interface": "border1-ge-0-0-0-903",
+              "interface_name": "ge-0/0/0.903",
+              "ip": "10.255.1.5/31",
+              "local_as": 65100
+            },
+            "peer": {
+              "node": "leaf3",
+              "l3_interface": "leaf3-swp10-903",
+              "interface_name": "swp10.903",
+              "ip": "10.255.1.4/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-border1-isp",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "border1",
+              "l3_interface": "border1-ge-0-0-1-l3",
+              "interface_name": "ge-0/0/1",
+              "ip": "198.51.100.2/30",
+              "local_as": 65100
+            },
+            "peer": {
+              "address": "198.51.100.1",
+              "local_as": 64500
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "border2",
+        "label": "Border-2",
+        "layer": "layer1",
+        "type": "node",
+        "role": "border",
+        "implementation": "physical",
+        "device_type": "juniper_mx",
+        "labels": {
+          "rack": "rack-a02"
+        },
+        "subinterfaces": [
+          {
+            "id": "subif-border2-ge-0-0-0-901",
+            "parent": "border2-ge-0-0-0",
+            "vlan_id": 901,
+            "name": "ge-0/0/0.901"
+          },
+          {
+            "id": "subif-border2-ge-0-0-0-902",
+            "parent": "border2-ge-0-0-0",
+            "vlan_id": 902,
+            "name": "ge-0/0/0.902"
+          },
+          {
+            "id": "subif-border2-ge-0-0-0-903",
+            "parent": "border2-ge-0-0-0",
+            "vlan_id": 903,
+            "name": "ge-0/0/0.903"
+          }
+        ],
+        "l3_interfaces": [
+          {
+            "id": "border2-ge-0-0-0-901",
+            "name": "ge-0/0/0.901",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-border2-ge-0-0-0-901"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.2.1/31"
+          },
+          {
+            "id": "border2-ge-0-0-0-902",
+            "name": "ge-0/0/0.902",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-border2-ge-0-0-0-902"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.2.3/31",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "border2-ge-0-0-0-903",
+            "name": "ge-0/0/0.903",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-border2-ge-0-0-0-903"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.255.2.5/31",
+            "vrf": "vrf-tenant-b"
+          },
+          {
+            "id": "border2-ge-0-0-1-l3",
+            "name": "ge-0/0/1",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "border2-ge-0-0-1"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "198.51.100.6/30"
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-a",
+          "vrf-tenant-b"
+        ],
+        "local_as": 65100,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-leaf4-border2",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf4-border2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "border2",
+              "l3_interface": "border2-ge-0-0-0-901",
+              "interface_name": "ge-0/0/0.901",
+              "ip": "10.255.2.1/31",
+              "local_as": 65100
+            },
+            "peer": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp10-901",
+              "interface_name": "swp10.901",
+              "ip": "10.255.2.0/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-leaf4-border2-tenant-a",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf4-border2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "border2",
+              "l3_interface": "border2-ge-0-0-0-902",
+              "interface_name": "ge-0/0/0.902",
+              "ip": "10.255.2.3/31",
+              "local_as": 65100
+            },
+            "peer": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp10-902",
+              "interface_name": "swp10.902",
+              "ip": "10.255.2.2/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-leaf4-border2-tenant-b",
+            "instance": "bgp-tenant-b",
+            "vrf": "vrf-tenant-b",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "transport_link": {
+              "link": "link-leaf4-border2"
+            },
+            "bfd": false,
+            "local": {
+              "node": "border2",
+              "l3_interface": "border2-ge-0-0-0-903",
+              "interface_name": "ge-0/0/0.903",
+              "ip": "10.255.2.5/31",
+              "local_as": 65100
+            },
+            "peer": {
+              "node": "leaf4",
+              "l3_interface": "leaf4-swp10-903",
+              "interface_name": "swp10.903",
+              "ip": "10.255.2.4/31",
+              "local_as": 65002
+            }
+          },
+          {
+            "id": "bgp-peer-border2-isp",
+            "instance": "bgp-default",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "border2",
+              "l3_interface": "border2-ge-0-0-1-l3",
+              "interface_name": "ge-0/0/1",
+              "ip": "198.51.100.6/30",
+              "local_as": 65100
+            },
+            "peer": {
+              "address": "198.51.100.5",
+              "local_as": 64500
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "net-internet",
+        "label": "Internet (ISP-A)",
+        "layer": "layer1",
+        "type": "node",
+        "role": "provider-network"
+      }
+    },
+    {
+      "data": {
+        "id": "esxi-01",
+        "label": "ESXi-01",
+        "layer": "layer1",
+        "type": "node",
+        "role": "hypervisor",
+        "implementation": "physical",
+        "device_type": "vmware_esxi",
+        "labels": {
+          "rack": "rack-a01",
+          "cluster": "edge"
+        },
+        "l3_interfaces": [
+          {
+            "id": "esxi-01-vmk0-l3",
+            "name": "vmk0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "esxi-01-vmk0"
+            },
+            "ip": "10.10.0.11/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "esxi-02",
+        "label": "ESXi-02",
+        "layer": "layer1",
+        "type": "node",
+        "role": "hypervisor",
+        "implementation": "physical",
+        "device_type": "vmware_esxi",
+        "labels": {
+          "rack": "rack-a01",
+          "cluster": "compute"
+        },
+        "l3_interfaces": [
+          {
+            "id": "esxi-02-vmk0-l3",
+            "name": "vmk0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "esxi-02-vmk0"
+            },
+            "ip": "10.10.0.12/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "esxi-03",
+        "label": "ESXi-03",
+        "layer": "layer1",
+        "type": "node",
+        "role": "hypervisor",
+        "implementation": "physical",
+        "device_type": "vmware_esxi",
+        "labels": {
+          "rack": "rack-a01",
+          "cluster": "compute"
+        },
+        "l3_interfaces": [
+          {
+            "id": "esxi-03-vmk0-l3",
+            "name": "vmk0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "esxi-03-vmk0"
+            },
+            "ip": "10.10.0.13/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vsw-esxi01-prod",
+        "label": "vDS-Prod@ESXi-01",
+        "layer": "layer1",
+        "type": "node",
+        "role": "vswitch",
+        "lags": [
+          {
+            "id": "lag-vsw-esxi01-prod-uplink",
+            "name": "lag-uplink",
+            "members": [
+              "uplink0",
+              "uplink1"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          }
+        ],
+        "attached_interfaces": [
+          {
+            "id": "vsw-esxi01-prod-uplink0",
+            "name": "uplink0",
+            "attaches_to": {
+              "interface": "esxi-01-vmnic0",
+              "interface_name": "vmnic0",
+              "node": "esxi-01"
+            }
+          },
+          {
+            "id": "vsw-esxi01-prod-uplink1",
+            "name": "uplink1",
+            "attaches_to": {
+              "interface": "esxi-01-vmnic1",
+              "interface_name": "vmnic1",
+              "node": "esxi-01"
+            }
+          }
+        ],
+        "vlans": [
+          "vlan-10",
+          "vlan-100",
+          "vlan-110"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vsw-esxi02-prod",
+        "label": "vDS-Prod@ESXi-02",
+        "layer": "layer1",
+        "type": "node",
+        "role": "vswitch",
+        "lags": [
+          {
+            "id": "lag-vsw-esxi02-prod-uplink",
+            "name": "lag-uplink",
+            "members": [
+              "uplink0",
+              "uplink1"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          }
+        ],
+        "attached_interfaces": [
+          {
+            "id": "vsw-esxi02-prod-uplink0",
+            "name": "uplink0",
+            "attaches_to": {
+              "interface": "esxi-02-vmnic0",
+              "interface_name": "vmnic0",
+              "node": "esxi-02"
+            }
+          },
+          {
+            "id": "vsw-esxi02-prod-uplink1",
+            "name": "uplink1",
+            "attaches_to": {
+              "interface": "esxi-02-vmnic1",
+              "interface_name": "vmnic1",
+              "node": "esxi-02"
+            }
+          }
+        ],
+        "vlans": [
+          "vlan-10",
+          "vlan-110",
+          "vlan-200"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vsw-esxi03-prod",
+        "label": "vDS-Prod@ESXi-03",
+        "layer": "layer1",
+        "type": "node",
+        "role": "vswitch",
+        "lags": [
+          {
+            "id": "lag-vsw-esxi03-prod-uplink",
+            "name": "lag-uplink",
+            "members": [
+              "uplink0",
+              "uplink1"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          }
+        ],
+        "attached_interfaces": [
+          {
+            "id": "vsw-esxi03-prod-uplink0",
+            "name": "uplink0",
+            "attaches_to": {
+              "interface": "esxi-03-vmnic0",
+              "interface_name": "vmnic0",
+              "node": "esxi-03"
+            }
+          },
+          {
+            "id": "vsw-esxi03-prod-uplink1",
+            "name": "uplink1",
+            "attaches_to": {
+              "interface": "esxi-03-vmnic1",
+              "interface_name": "vmnic1",
+              "node": "esxi-03"
+            }
+          }
+        ],
+        "vlans": [
+          "vlan-10",
+          "vlan-110",
+          "vlan-200"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vfw-a1",
+        "label": "vFW-A1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "firewall",
+        "implementation": "vm",
+        "device_type": "fortigate_vm",
+        "labels": {
+          "tenant": "tenant-a"
+        },
+        "l3_interfaces": [
+          {
+            "id": "vfw-a1-port1-l3",
+            "name": "port1",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "vfw-a1-port1"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.100.0.4/29",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "vfw-a1-port2-l3",
+            "name": "port2",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "vfw-a1-port2"
+            },
+            "ip": "10.110.0.2/24",
+            "vrf": "vrf-tenant-a",
+            "gateway_redundancy": [
+              {
+                "mode": "vrrp",
+                "group_id": 110,
+                "vip": "10.110.0.1",
+                "priority": 110
+              }
+            ]
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-a"
+        ],
+        "local_as": 65010,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-vfw-a1-leaf1",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "vfw-a1",
+              "l3_interface": "vfw-a1-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.4/29",
+              "local_as": 65010
+            },
+            "peer": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.2/29",
+              "local_as": 65001
+            }
+          },
+          {
+            "id": "bgp-peer-vfw-a1-leaf2",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "vfw-a1",
+              "l3_interface": "vfw-a1-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.4/29",
+              "local_as": 65010
+            },
+            "peer": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.3/29",
+              "local_as": 65001
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vfw-a2",
+        "label": "vFW-A2",
+        "layer": "layer1",
+        "type": "node",
+        "role": "firewall",
+        "implementation": "vm",
+        "device_type": "fortigate_vm",
+        "labels": {
+          "tenant": "tenant-a"
+        },
+        "l3_interfaces": [
+          {
+            "id": "vfw-a2-port1-l3",
+            "name": "port1",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "vfw-a2-port1"
+            },
+            "roles": [
+              "update_source"
+            ],
+            "ip": "10.100.0.5/29",
+            "vrf": "vrf-tenant-a"
+          },
+          {
+            "id": "vfw-a2-port2-l3",
+            "name": "port2",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "vfw-a2-port2"
+            },
+            "ip": "10.110.0.3/24",
+            "vrf": "vrf-tenant-a",
+            "gateway_redundancy": [
+              {
+                "mode": "vrrp",
+                "group_id": 110,
+                "vip": "10.110.0.1",
+                "priority": 100
+              }
+            ]
+          }
+        ],
+        "vrfs": [
+          "vrf-tenant-a"
+        ],
+        "local_as": 65010,
+        "bgp_sessions": [
+          {
+            "id": "bgp-peer-vfw-a2-leaf1",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "vfw-a2",
+              "l3_interface": "vfw-a2-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.5/29",
+              "local_as": 65010
+            },
+            "peer": {
+              "node": "leaf1",
+              "l3_interface": "leaf1-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.2/29",
+              "local_as": 65001
+            }
+          },
+          {
+            "id": "bgp-peer-vfw-a2-leaf2",
+            "instance": "bgp-tenant-a",
+            "vrf": "vrf-tenant-a",
+            "bgp_type": "ebgp",
+            "address_families": [
+              "ipv4_unicast"
+            ],
+            "bfd": false,
+            "local": {
+              "node": "vfw-a2",
+              "l3_interface": "vfw-a2-port1-l3",
+              "interface_name": "port1",
+              "ip": "10.100.0.5/29",
+              "local_as": 65010
+            },
+            "peer": {
+              "node": "leaf2",
+              "l3_interface": "leaf2-vlan100",
+              "interface_name": "vlan100",
+              "ip": "10.100.0.3/29",
+              "local_as": 65001
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "app-a1",
+        "label": "App-A1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "server",
+        "implementation": "vm",
+        "device_type": "linux",
+        "labels": {
+          "tenant": "tenant-a"
+        },
+        "l3_interfaces": [
+          {
+            "id": "app-a1-eth0-l3",
+            "name": "eth0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "app-a1-eth0"
+            },
+            "ip": "10.110.0.11/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "app-a2",
+        "label": "App-A2",
+        "layer": "layer1",
+        "type": "node",
+        "role": "server",
+        "implementation": "vm",
+        "device_type": "linux",
+        "labels": {
+          "tenant": "tenant-a"
+        },
+        "l3_interfaces": [
+          {
+            "id": "app-a2-eth0-l3",
+            "name": "eth0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "app-a2-eth0"
+            },
+            "ip": "10.110.0.12/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "app-b1",
+        "label": "App-B1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "server",
+        "implementation": "vm",
+        "device_type": "linux",
+        "labels": {
+          "tenant": "tenant-b"
+        },
+        "l3_interfaces": [
+          {
+            "id": "app-b1-eth0-l3",
+            "name": "eth0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "app-b1-eth0"
+            },
+            "ip": "10.200.0.11/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "app-b2",
+        "label": "App-B2",
+        "layer": "layer1",
+        "type": "node",
+        "role": "server",
+        "implementation": "vm",
+        "device_type": "linux",
+        "labels": {
+          "tenant": "tenant-b"
+        },
+        "l3_interfaces": [
+          {
+            "id": "app-b2-eth0-l3",
+            "name": "eth0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "app-b2-eth0"
+            },
+            "ip": "10.200.0.12/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "bm-a1",
+        "label": "BM-A1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "server",
+        "implementation": "physical",
+        "device_type": "linux",
+        "labels": {
+          "rack": "rack-a02",
+          "tenant": "tenant-a"
+        },
+        "lags": [
+          {
+            "id": "lag-bm-a1-bond0",
+            "name": "bond0",
+            "members": [
+              "eth0",
+              "eth1"
+            ],
+            "lacp": {
+              "mode": "active"
+            }
+          }
+        ],
+        "l3_interfaces": [
+          {
+            "id": "bm-a1-bond0-l3",
+            "name": "bond0",
+            "attachment": "lag",
+            "attaches_to": {
+              "lag": "lag-bm-a1-bond0"
+            },
+            "ip": "10.110.0.21/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "bm-b1",
+        "label": "BM-B1",
+        "layer": "layer1",
+        "type": "node",
+        "role": "server",
+        "implementation": "physical",
+        "device_type": "linux",
+        "labels": {
+          "rack": "rack-a02",
+          "tenant": "tenant-b"
+        },
+        "l3_interfaces": [
+          {
+            "id": "bm-b1-eth0-l3",
+            "name": "eth0",
+            "attachment": "l1_interface",
+            "attaches_to": {
+              "interface": "bm-b1-eth0"
+            },
+            "ip": "10.200.0.21/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "es-esxi01",
+        "label": "es-esxi01",
+        "layer": "layer1",
+        "type": "ethernet_segment",
+        "members": [
+          {
+            "lag": "lag-leaf1-esxi01",
+            "node": "leaf1"
+          },
+          {
+            "lag": "lag-leaf2-esxi01",
+            "node": "leaf2"
+          }
+        ],
+        "nodes": [
+          "leaf1",
+          "leaf2"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "es-esxi02",
+        "label": "es-esxi02",
+        "layer": "layer1",
+        "type": "ethernet_segment",
+        "members": [
+          {
+            "lag": "lag-leaf1-esxi02",
+            "node": "leaf1"
+          },
+          {
+            "lag": "lag-leaf2-esxi02",
+            "node": "leaf2"
+          }
+        ],
+        "nodes": [
+          "leaf1",
+          "leaf2"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "es-esxi03",
+        "label": "es-esxi03",
+        "layer": "layer1",
+        "type": "ethernet_segment",
+        "members": [
+          {
+            "lag": "lag-leaf1-esxi03",
+            "node": "leaf1"
+          },
+          {
+            "lag": "lag-leaf2-esxi03",
+            "node": "leaf2"
+          }
+        ],
+        "nodes": [
+          "leaf1",
+          "leaf2"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "es-bm-a1",
+        "label": "es-bm-a1",
+        "layer": "layer1",
+        "type": "ethernet_segment",
+        "members": [
+          {
+            "lag": "lag-leaf3-bm-a1",
+            "node": "leaf3"
+          },
+          {
+            "lag": "lag-leaf4-bm-a1",
+            "node": "leaf4"
+          }
+        ],
+        "nodes": [
+          "leaf3",
+          "leaf4"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-10",
+        "label": "VLAN 10\nmgmt",
+        "layer": "layer2",
+        "type": "vlan",
+        "vlan_id": 10,
+        "name": "mgmt",
+        "subnet": "10.10.0.0/24"
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-100",
+        "label": "VLAN 100\ntenant-a-transit",
+        "layer": "layer2",
+        "type": "vlan",
+        "vlan_id": 100,
+        "name": "tenant-a-transit",
+        "subnet": "10.100.0.0/29",
+        "vrf_name": "vrf-tenant-a"
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-110",
+        "label": "VLAN 110\ntenant-a-app",
+        "layer": "layer2",
+        "type": "vlan",
+        "vlan_id": 110,
+        "name": "tenant-a-app"
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-200",
+        "label": "VLAN 200\ntenant-b-app",
+        "layer": "layer2",
+        "type": "vlan",
+        "vlan_id": 200,
+        "name": "tenant-b-app",
+        "subnet": "10.200.0.0/24",
+        "vrf_name": "vrf-tenant-b"
+      }
+    },
+    {
+      "data": {
+        "layer": "layer2",
+        "vni": 10110,
+        "id": "vni-10110",
+        "label": "L2VNI 10110",
+        "type": "l2vni",
+        "vlans": [
+          "vlan-110"
+        ],
+        "vteps": [
+          "vtep-leaf1-leaf2",
+          "vtep-leaf3-leaf4"
+        ],
+        "node_vlans": [
+          {
+            "node": "leaf1",
+            "vlan": "vlan-110"
+          },
+          {
+            "node": "leaf2",
+            "vlan": "vlan-110"
+          },
+          {
+            "node": "leaf3",
+            "vlan": "vlan-110"
+          },
+          {
+            "node": "leaf4",
+            "vlan": "vlan-110"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "layer": "layer2",
+        "vni": 10200,
+        "id": "vni-10200",
+        "label": "L2VNI 10200",
+        "type": "l2vni",
+        "vlans": [
+          "vlan-200"
+        ],
+        "vteps": [
+          "vtep-leaf1-leaf2",
+          "vtep-leaf3-leaf4"
+        ],
+        "node_vlans": [
+          {
+            "node": "leaf1",
+            "vlan": "vlan-200"
+          },
+          {
+            "node": "leaf2",
+            "vlan": "vlan-200"
+          },
+          {
+            "node": "leaf3",
+            "vlan": "vlan-200"
+          },
+          {
+            "node": "leaf4",
+            "vlan": "vlan-200"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "layer": "layer2",
+        "vni": 50001,
+        "id": "vni-50001",
+        "label": "L3VNI 50001",
+        "type": "l3vni",
+        "vrf": "vrf-tenant-a",
+        "vteps": [
+          "vtep-leaf1-leaf2",
+          "vtep-leaf3-leaf4"
+        ]
+      }
+    },
+    {
+      "data": {
+        "layer": "layer2",
+        "vni": 50002,
+        "id": "vni-50002",
+        "label": "L3VNI 50002",
+        "type": "l3vni",
+        "vrf": "vrf-tenant-b",
+        "vteps": [
+          "vtep-leaf1-leaf2",
+          "vtep-leaf3-leaf4"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "data": {
+        "id": "link-spine1-leaf1",
+        "source": "spine1",
+        "target": "leaf1",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp1",
+        "target_if": "swp51",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-spine1-leaf2",
+        "source": "spine1",
+        "target": "leaf2",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp2",
+        "target_if": "swp51",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-spine1-leaf3",
+        "source": "spine1",
+        "target": "leaf3",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp3",
+        "target_if": "swp51",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-spine1-leaf4",
+        "source": "spine1",
+        "target": "leaf4",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp4",
+        "target_if": "swp51",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-spine2-leaf1",
+        "source": "spine2",
+        "target": "leaf1",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp1",
+        "target_if": "swp52",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-spine2-leaf2",
+        "source": "spine2",
+        "target": "leaf2",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp2",
+        "target_if": "swp52",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-spine2-leaf3",
+        "source": "spine2",
+        "target": "leaf3",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp3",
+        "target_if": "swp52",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-spine2-leaf4",
+        "source": "spine2",
+        "target": "leaf4",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp4",
+        "target_if": "swp52",
+        "link_speed": "100G",
+        "link_role": "underlay"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf1-leaf2-1",
+        "source": "leaf1",
+        "target": "leaf2",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp49",
+        "target_if": "swp49",
+        "link_speed": "100G",
+        "link_role": "peer-link",
+        "lag_id": "lag-leaf1-peerlink",
+        "source_lag": "lag-leaf1-peerlink",
+        "target_lag": "lag-leaf2-peerlink"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf1-leaf2-2",
+        "source": "leaf1",
+        "target": "leaf2",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp50",
+        "target_if": "swp50",
+        "link_speed": "100G",
+        "link_role": "peer-link",
+        "lag_id": "lag-leaf1-peerlink",
+        "source_lag": "lag-leaf1-peerlink",
+        "target_lag": "lag-leaf2-peerlink"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf3-leaf4-1",
+        "source": "leaf3",
+        "target": "leaf4",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp49",
+        "target_if": "swp49",
+        "link_speed": "100G",
+        "link_role": "peer-link",
+        "lag_id": "lag-leaf3-peerlink",
+        "source_lag": "lag-leaf3-peerlink",
+        "target_lag": "lag-leaf4-peerlink"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf3-leaf4-2",
+        "source": "leaf3",
+        "target": "leaf4",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp50",
+        "target_if": "swp50",
+        "link_speed": "100G",
+        "link_role": "peer-link",
+        "lag_id": "lag-leaf3-peerlink",
+        "source_lag": "lag-leaf3-peerlink",
+        "target_lag": "lag-leaf4-peerlink"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf1-esxi01",
+        "source": "leaf1",
+        "target": "esxi-01",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp1",
+        "target_if": "vmnic0",
+        "link_speed": "25G",
+        "link_role": "access",
+        "lag_id": "lag-leaf1-esxi01",
+        "source_lag": "lag-leaf1-esxi01",
+        "ethernet_segment": "es-esxi01"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf2-esxi01",
+        "source": "leaf2",
+        "target": "esxi-01",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp1",
+        "target_if": "vmnic1",
+        "link_speed": "25G",
+        "link_role": "access",
+        "lag_id": "lag-leaf2-esxi01",
+        "source_lag": "lag-leaf2-esxi01",
+        "ethernet_segment": "es-esxi01"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf1-esxi02",
+        "source": "leaf1",
+        "target": "esxi-02",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp2",
+        "target_if": "vmnic0",
+        "link_speed": "25G",
+        "link_role": "access",
+        "lag_id": "lag-leaf1-esxi02",
+        "source_lag": "lag-leaf1-esxi02",
+        "ethernet_segment": "es-esxi02"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf2-esxi02",
+        "source": "leaf2",
+        "target": "esxi-02",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp2",
+        "target_if": "vmnic1",
+        "link_speed": "25G",
+        "link_role": "access",
+        "lag_id": "lag-leaf2-esxi02",
+        "source_lag": "lag-leaf2-esxi02",
+        "ethernet_segment": "es-esxi02"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf1-esxi03",
+        "source": "leaf1",
+        "target": "esxi-03",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp3",
+        "target_if": "vmnic0",
+        "link_speed": "25G",
+        "link_role": "access",
+        "lag_id": "lag-leaf1-esxi03",
+        "source_lag": "lag-leaf1-esxi03",
+        "ethernet_segment": "es-esxi03"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf2-esxi03",
+        "source": "leaf2",
+        "target": "esxi-03",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp3",
+        "target_if": "vmnic1",
+        "link_speed": "25G",
+        "link_role": "access",
+        "lag_id": "lag-leaf2-esxi03",
+        "source_lag": "lag-leaf2-esxi03",
+        "ethernet_segment": "es-esxi03"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf3-bm-a1",
+        "source": "leaf3",
+        "target": "bm-a1",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp1",
+        "target_if": "eth0",
+        "link_speed": "10G",
+        "link_role": "access",
+        "lag_id": "lag-leaf3-bm-a1",
+        "source_lag": "lag-leaf3-bm-a1",
+        "target_lag": "lag-bm-a1-bond0",
+        "ethernet_segment": "es-bm-a1"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf4-bm-a1",
+        "source": "leaf4",
+        "target": "bm-a1",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp1",
+        "target_if": "eth1",
+        "link_speed": "10G",
+        "link_role": "access",
+        "lag_id": "lag-leaf4-bm-a1",
+        "source_lag": "lag-leaf4-bm-a1",
+        "target_lag": "lag-bm-a1-bond0",
+        "ethernet_segment": "es-bm-a1"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf4-bm-b1",
+        "source": "leaf4",
+        "target": "bm-b1",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp2",
+        "target_if": "eth0",
+        "link_speed": "10G",
+        "link_role": "access"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf3-border1",
+        "source": "leaf3",
+        "target": "border1",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp10",
+        "target_if": "ge-0/0/0",
+        "link_speed": "10G",
+        "link_role": "uplink"
+      }
+    },
+    {
+      "data": {
+        "id": "link-leaf4-border2",
+        "source": "leaf4",
+        "target": "border2",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "swp10",
+        "target_if": "ge-0/0/0",
+        "link_speed": "10G",
+        "link_role": "uplink"
+      }
+    },
+    {
+      "data": {
+        "id": "link-border1-internet",
+        "source": "border1",
+        "target": "net-internet",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "ge-0/0/1",
+        "target_if": "to-border1",
+        "link_speed": "1G",
+        "link_role": "uplink",
+        "description": "ISP-A circuit A-1001"
+      }
+    },
+    {
+      "data": {
+        "id": "link-border2-internet",
+        "source": "border2",
+        "target": "net-internet",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "ge-0/0/1",
+        "target_if": "to-border2",
+        "link_speed": "1G",
+        "link_role": "uplink",
+        "description": "ISP-A circuit A-1002"
+      }
+    },
+    {
+      "data": {
+        "id": "link-esxi01-vmk",
+        "source": "esxi-01",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "vmk0",
+        "target_if": "vmk0"
+      }
+    },
+    {
+      "data": {
+        "id": "link-esxi02-vmk",
+        "source": "esxi-02",
+        "target": "vsw-esxi02-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "vmk0",
+        "target_if": "vmk0"
+      }
+    },
+    {
+      "data": {
+        "id": "link-esxi03-vmk",
+        "source": "esxi-03",
+        "target": "vsw-esxi03-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "vmk0",
+        "target_if": "vmk0"
+      }
+    },
+    {
+      "data": {
+        "id": "link-vfw-a1-p1",
+        "source": "vfw-a1",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "port1",
+        "target_if": "vfw-a1.port1"
+      }
+    },
+    {
+      "data": {
+        "id": "link-vfw-a1-p2",
+        "source": "vfw-a1",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "port2",
+        "target_if": "vfw-a1.port2"
+      }
+    },
+    {
+      "data": {
+        "id": "link-vfw-a2-p1",
+        "source": "vfw-a2",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "port1",
+        "target_if": "vfw-a2.port1"
+      }
+    },
+    {
+      "data": {
+        "id": "link-vfw-a2-p2",
+        "source": "vfw-a2",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "port2",
+        "target_if": "vfw-a2.port2"
+      }
+    },
+    {
+      "data": {
+        "id": "link-app-a1",
+        "source": "app-a1",
+        "target": "vsw-esxi02-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "eth0",
+        "target_if": "app-a1.eth0"
+      }
+    },
+    {
+      "data": {
+        "id": "link-app-b1",
+        "source": "app-b1",
+        "target": "vsw-esxi02-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "eth0",
+        "target_if": "app-b1.eth0"
+      }
+    },
+    {
+      "data": {
+        "id": "link-app-a2",
+        "source": "app-a2",
+        "target": "vsw-esxi03-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "eth0",
+        "target_if": "app-a2.eth0"
+      }
+    },
+    {
+      "data": {
+        "id": "link-app-b2",
+        "source": "app-b2",
+        "target": "vsw-esxi03-prod",
+        "layer": "layer1",
+        "type": "link",
+        "source_if": "eth0",
+        "target_if": "app-b2.eth0"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf1-peerlink-leaf1-leaf2",
+        "source": "leaf1",
+        "target": "leaf2",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf1-peerlink",
+        "member_count": 2,
+        "label": "×2 100G"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf3-peerlink-leaf3-leaf4",
+        "source": "leaf3",
+        "target": "leaf4",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf3-peerlink",
+        "member_count": 2,
+        "label": "×2 100G"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf1-esxi01-leaf1-esxi-01",
+        "source": "leaf1",
+        "target": "esxi-01",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf1-esxi01",
+        "member_count": 1,
+        "label": "×1 25G",
+        "ethernet_segment": "es-esxi01"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf2-esxi01-leaf2-esxi-01",
+        "source": "leaf2",
+        "target": "esxi-01",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf2-esxi01",
+        "member_count": 1,
+        "label": "×1 25G",
+        "ethernet_segment": "es-esxi01"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf1-esxi02-leaf1-esxi-02",
+        "source": "leaf1",
+        "target": "esxi-02",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf1-esxi02",
+        "member_count": 1,
+        "label": "×1 25G",
+        "ethernet_segment": "es-esxi02"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf2-esxi02-leaf2-esxi-02",
+        "source": "leaf2",
+        "target": "esxi-02",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf2-esxi02",
+        "member_count": 1,
+        "label": "×1 25G",
+        "ethernet_segment": "es-esxi02"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf1-esxi03-leaf1-esxi-03",
+        "source": "leaf1",
+        "target": "esxi-03",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf1-esxi03",
+        "member_count": 1,
+        "label": "×1 25G",
+        "ethernet_segment": "es-esxi03"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf2-esxi03-leaf2-esxi-03",
+        "source": "leaf2",
+        "target": "esxi-03",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf2-esxi03",
+        "member_count": 1,
+        "label": "×1 25G",
+        "ethernet_segment": "es-esxi03"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf3-bm-a1-leaf3-bm-a1",
+        "source": "leaf3",
+        "target": "bm-a1",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf3-bm-a1",
+        "member_count": 1,
+        "label": "×1 10G",
+        "ethernet_segment": "es-bm-a1"
+      }
+    },
+    {
+      "data": {
+        "id": "bundle-lag-leaf4-bm-a1-leaf4-bm-a1",
+        "source": "leaf4",
+        "target": "bm-a1",
+        "layer": "layer1",
+        "type": "lag_bundle",
+        "lag_id": "lag-leaf4-bm-a1",
+        "member_count": 1,
+        "label": "×1 10G",
+        "ethernet_segment": "es-bm-a1"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-vsw-esxi01-prod-esxi-01",
+        "source": "vsw-esxi01-prod",
+        "target": "esxi-01",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-vsw-esxi02-prod-esxi-02",
+        "source": "vsw-esxi02-prod",
+        "target": "esxi-02",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-vsw-esxi03-prod-esxi-03",
+        "source": "vsw-esxi03-prod",
+        "target": "esxi-03",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-vfw-a1-esxi-01",
+        "source": "vfw-a1",
+        "target": "esxi-01",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-vfw-a2-esxi-01",
+        "source": "vfw-a2",
+        "target": "esxi-01",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-app-a1-esxi-02",
+        "source": "app-a1",
+        "target": "esxi-02",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-app-a2-esxi-03",
+        "source": "app-a2",
+        "target": "esxi-03",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-app-b1-esxi-02",
+        "source": "app-b1",
+        "target": "esxi-02",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "attaches-app-b2-esxi-03",
+        "source": "app-b2",
+        "target": "esxi-03",
+        "layer": "cross",
+        "type": "attaches_to"
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-10-leaf1",
+        "source": "vlan-10",
+        "target": "leaf1",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 10,
+        "tagged_on": [
+          "lag-leaf1-esxi01",
+          "lag-leaf1-esxi02",
+          "lag-leaf1-esxi03"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-01",
+            "interfaces": [
+              "esxi-01-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-02",
+            "interfaces": [
+              "esxi-02-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-03",
+            "interfaces": [
+              "esxi-03-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-10-leaf2",
+        "source": "vlan-10",
+        "target": "leaf2",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 10,
+        "tagged_on": [
+          "lag-leaf2-esxi01",
+          "lag-leaf2-esxi02",
+          "lag-leaf2-esxi03"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-01",
+            "interfaces": [
+              "esxi-01-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-02",
+            "interfaces": [
+              "esxi-02-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-03",
+            "interfaces": [
+              "esxi-03-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-10-vsw-esxi01-prod",
+        "source": "vlan-10",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 10,
+        "tagged_on": [
+          "lag-vsw-esxi01-prod-uplink"
+        ],
+        "untagged_on": [
+          "vmk0"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-01",
+            "interfaces": [
+              "esxi-01-vmk0"
+            ],
+            "interface_names": [
+              "vmk0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "esxi-01-vmk0-l3",
+            "name": "vmk0",
+            "ip": "10.10.0.11/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-10-vsw-esxi02-prod",
+        "source": "vlan-10",
+        "target": "vsw-esxi02-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 10,
+        "tagged_on": [
+          "lag-vsw-esxi02-prod-uplink"
+        ],
+        "untagged_on": [
+          "vmk0"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-02",
+            "interfaces": [
+              "esxi-02-vmk0"
+            ],
+            "interface_names": [
+              "vmk0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "esxi-02-vmk0-l3",
+            "name": "vmk0",
+            "ip": "10.10.0.12/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-10-vsw-esxi03-prod",
+        "source": "vlan-10",
+        "target": "vsw-esxi03-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 10,
+        "tagged_on": [
+          "lag-vsw-esxi03-prod-uplink"
+        ],
+        "untagged_on": [
+          "vmk0"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-03",
+            "interfaces": [
+              "esxi-03-vmk0"
+            ],
+            "interface_names": [
+              "vmk0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "esxi-03-vmk0-l3",
+            "name": "vmk0",
+            "ip": "10.10.0.13/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-100-leaf1",
+        "source": "vlan-100",
+        "target": "leaf1",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 100,
+        "tagged_on": [
+          "lag-leaf1-esxi01"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-01",
+            "interfaces": [
+              "esxi-01-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-100-leaf2",
+        "source": "vlan-100",
+        "target": "leaf2",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 100,
+        "tagged_on": [
+          "lag-leaf2-esxi01"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-01",
+            "interfaces": [
+              "esxi-01-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-100-vsw-esxi01-prod",
+        "source": "vlan-100",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 100,
+        "tagged_on": [
+          "lag-vsw-esxi01-prod-uplink"
+        ],
+        "untagged_on": [
+          "vfw-a1.port1",
+          "vfw-a2.port1"
+        ],
+        "endpoints": [
+          {
+            "node": "vfw-a1",
+            "interfaces": [
+              "vfw-a1-port1"
+            ],
+            "interface_names": [
+              "port1"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "vfw-a1-port1-l3",
+            "name": "port1",
+            "ip": "10.100.0.4/29"
+          },
+          {
+            "node": "vfw-a2",
+            "interfaces": [
+              "vfw-a2-port1"
+            ],
+            "interface_names": [
+              "port1"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "vfw-a2-port1-l3",
+            "name": "port1",
+            "ip": "10.100.0.5/29"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-110-leaf1",
+        "source": "vlan-110",
+        "target": "leaf1",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 110,
+        "tagged_on": [
+          "lag-leaf1-esxi01",
+          "lag-leaf1-esxi02",
+          "lag-leaf1-esxi03"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-01",
+            "interfaces": [
+              "esxi-01-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-02",
+            "interfaces": [
+              "esxi-02-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-03",
+            "interfaces": [
+              "esxi-03-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-110-leaf2",
+        "source": "vlan-110",
+        "target": "leaf2",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 110,
+        "tagged_on": [
+          "lag-leaf2-esxi01",
+          "lag-leaf2-esxi02",
+          "lag-leaf2-esxi03"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-01",
+            "interfaces": [
+              "esxi-01-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-02",
+            "interfaces": [
+              "esxi-02-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-03",
+            "interfaces": [
+              "esxi-03-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-110-vsw-esxi01-prod",
+        "source": "vlan-110",
+        "target": "vsw-esxi01-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 110,
+        "tagged_on": [
+          "lag-vsw-esxi01-prod-uplink"
+        ],
+        "untagged_on": [
+          "vfw-a1.port2",
+          "vfw-a2.port2"
+        ],
+        "endpoints": [
+          {
+            "node": "vfw-a1",
+            "interfaces": [
+              "vfw-a1-port2"
+            ],
+            "interface_names": [
+              "port2"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "vfw-a1-port2-l3",
+            "name": "port2",
+            "ip": "10.110.0.2/24"
+          },
+          {
+            "node": "vfw-a2",
+            "interfaces": [
+              "vfw-a2-port2"
+            ],
+            "interface_names": [
+              "port2"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "vfw-a2-port2-l3",
+            "name": "port2",
+            "ip": "10.110.0.3/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-110-vsw-esxi02-prod",
+        "source": "vlan-110",
+        "target": "vsw-esxi02-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 110,
+        "tagged_on": [
+          "lag-vsw-esxi02-prod-uplink"
+        ],
+        "untagged_on": [
+          "app-a1.eth0"
+        ],
+        "endpoints": [
+          {
+            "node": "app-a1",
+            "interfaces": [
+              "app-a1-eth0"
+            ],
+            "interface_names": [
+              "eth0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "app-a1-eth0-l3",
+            "name": "eth0",
+            "ip": "10.110.0.11/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-110-vsw-esxi03-prod",
+        "source": "vlan-110",
+        "target": "vsw-esxi03-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 110,
+        "tagged_on": [
+          "lag-vsw-esxi03-prod-uplink"
+        ],
+        "untagged_on": [
+          "app-a2.eth0"
+        ],
+        "endpoints": [
+          {
+            "node": "app-a2",
+            "interfaces": [
+              "app-a2-eth0"
+            ],
+            "interface_names": [
+              "eth0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "app-a2-eth0-l3",
+            "name": "eth0",
+            "ip": "10.110.0.12/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-110-leaf3",
+        "source": "vlan-110",
+        "target": "leaf3",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 110,
+        "untagged_on": [
+          "lag-leaf3-bm-a1"
+        ],
+        "endpoints": [
+          {
+            "node": "bm-a1",
+            "interfaces": [
+              "bm-a1-eth0"
+            ],
+            "interface_names": [
+              "eth0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "lag": "lag-bm-a1-bond0",
+            "l3_interface": "bm-a1-bond0-l3",
+            "name": "bond0",
+            "ip": "10.110.0.21/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-110-leaf4",
+        "source": "vlan-110",
+        "target": "leaf4",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 110,
+        "untagged_on": [
+          "lag-leaf4-bm-a1"
+        ],
+        "endpoints": [
+          {
+            "node": "bm-a1",
+            "interfaces": [
+              "bm-a1-eth1"
+            ],
+            "interface_names": [
+              "eth1"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "lag": "lag-bm-a1-bond0",
+            "l3_interface": "bm-a1-bond0-l3",
+            "name": "bond0",
+            "ip": "10.110.0.21/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-200-leaf1",
+        "source": "vlan-200",
+        "target": "leaf1",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 200,
+        "tagged_on": [
+          "lag-leaf1-esxi02",
+          "lag-leaf1-esxi03"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-02",
+            "interfaces": [
+              "esxi-02-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-03",
+            "interfaces": [
+              "esxi-03-vmnic0"
+            ],
+            "interface_names": [
+              "vmnic0"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-200-leaf2",
+        "source": "vlan-200",
+        "target": "leaf2",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 200,
+        "tagged_on": [
+          "lag-leaf2-esxi02",
+          "lag-leaf2-esxi03"
+        ],
+        "endpoints": [
+          {
+            "node": "esxi-02",
+            "interfaces": [
+              "esxi-02-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          },
+          {
+            "node": "esxi-03",
+            "interfaces": [
+              "esxi-03-vmnic1"
+            ],
+            "interface_names": [
+              "vmnic1"
+            ],
+            "tagged": true,
+            "resolution": "no_l3"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-200-vsw-esxi02-prod",
+        "source": "vlan-200",
+        "target": "vsw-esxi02-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 200,
+        "tagged_on": [
+          "lag-vsw-esxi02-prod-uplink"
+        ],
+        "untagged_on": [
+          "app-b1.eth0"
+        ],
+        "endpoints": [
+          {
+            "node": "app-b1",
+            "interfaces": [
+              "app-b1-eth0"
+            ],
+            "interface_names": [
+              "eth0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "app-b1-eth0-l3",
+            "name": "eth0",
+            "ip": "10.200.0.11/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-200-vsw-esxi03-prod",
+        "source": "vlan-200",
+        "target": "vsw-esxi03-prod",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 200,
+        "tagged_on": [
+          "lag-vsw-esxi03-prod-uplink"
+        ],
+        "untagged_on": [
+          "app-b2.eth0"
+        ],
+        "endpoints": [
+          {
+            "node": "app-b2",
+            "interfaces": [
+              "app-b2-eth0"
+            ],
+            "interface_names": [
+              "eth0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "app-b2-eth0-l3",
+            "name": "eth0",
+            "ip": "10.200.0.12/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-200-leaf4",
+        "source": "vlan-200",
+        "target": "leaf4",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 200,
+        "untagged_on": [
+          "swp2"
+        ],
+        "endpoints": [
+          {
+            "node": "bm-b1",
+            "interfaces": [
+              "bm-b1-eth0"
+            ],
+            "interface_names": [
+              "eth0"
+            ],
+            "tagged": false,
+            "resolution": "direct",
+            "l3_interface": "bm-b1-eth0-l3",
+            "name": "eth0",
+            "ip": "10.200.0.21/24"
+          }
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine1-leaf1",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine1-leaf1"
+        },
+        "bfd": false,
+        "source": "spine1",
+        "target": "leaf1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine1",
+          "l3_interface": "spine1-swp1-l3",
+          "interface_name": "swp1",
+          "ip": "10.1.1.0/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf1",
+          "l3_interface": "leaf1-swp51-l3",
+          "interface_name": "swp51",
+          "ip": "10.1.1.1/31",
+          "local_as": 65001
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine1-leaf2",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine1-leaf2"
+        },
+        "bfd": false,
+        "source": "spine1",
+        "target": "leaf2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine1",
+          "l3_interface": "spine1-swp2-l3",
+          "interface_name": "swp2",
+          "ip": "10.1.1.2/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf2",
+          "l3_interface": "leaf2-swp51-l3",
+          "interface_name": "swp51",
+          "ip": "10.1.1.3/31",
+          "local_as": 65001
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine1-leaf3",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine1-leaf3"
+        },
+        "bfd": false,
+        "source": "spine1",
+        "target": "leaf3",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine1",
+          "l3_interface": "spine1-swp3-l3",
+          "interface_name": "swp3",
+          "ip": "10.1.1.4/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf3",
+          "l3_interface": "leaf3-swp51-l3",
+          "interface_name": "swp51",
+          "ip": "10.1.1.5/31",
+          "local_as": 65002
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine1-leaf4",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine1-leaf4"
+        },
+        "bfd": false,
+        "source": "spine1",
+        "target": "leaf4",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine1",
+          "l3_interface": "spine1-swp4-l3",
+          "interface_name": "swp4",
+          "ip": "10.1.1.6/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf4",
+          "l3_interface": "leaf4-swp51-l3",
+          "interface_name": "swp51",
+          "ip": "10.1.1.7/31",
+          "local_as": 65002
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine2-leaf1",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine2-leaf1"
+        },
+        "bfd": false,
+        "source": "spine2",
+        "target": "leaf1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine2",
+          "l3_interface": "spine2-swp1-l3",
+          "interface_name": "swp1",
+          "ip": "10.1.2.0/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf1",
+          "l3_interface": "leaf1-swp52-l3",
+          "interface_name": "swp52",
+          "ip": "10.1.2.1/31",
+          "local_as": 65001
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine2-leaf2",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine2-leaf2"
+        },
+        "bfd": false,
+        "source": "spine2",
+        "target": "leaf2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine2",
+          "l3_interface": "spine2-swp2-l3",
+          "interface_name": "swp2",
+          "ip": "10.1.2.2/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf2",
+          "l3_interface": "leaf2-swp52-l3",
+          "interface_name": "swp52",
+          "ip": "10.1.2.3/31",
+          "local_as": 65001
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine2-leaf3",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine2-leaf3"
+        },
+        "bfd": false,
+        "source": "spine2",
+        "target": "leaf3",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine2",
+          "l3_interface": "spine2-swp3-l3",
+          "interface_name": "swp3",
+          "ip": "10.1.2.4/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf3",
+          "l3_interface": "leaf3-swp52-l3",
+          "interface_name": "swp52",
+          "ip": "10.1.2.5/31",
+          "local_as": 65002
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-spine2-leaf4",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast",
+          "l2vpn_evpn"
+        ],
+        "transport_link": {
+          "link": "link-spine2-leaf4"
+        },
+        "bfd": false,
+        "source": "spine2",
+        "target": "leaf4",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "spine2",
+          "l3_interface": "spine2-swp4-l3",
+          "interface_name": "swp4",
+          "ip": "10.1.2.6/31",
+          "local_as": 65000
+        },
+        "to": {
+          "node": "leaf4",
+          "l3_interface": "leaf4-swp52-l3",
+          "interface_name": "swp52",
+          "ip": "10.1.2.7/31",
+          "local_as": 65002
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-leaf3-border1",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "transport_link": {
+          "link": "link-leaf3-border1"
+        },
+        "bfd": false,
+        "source": "leaf3",
+        "target": "border1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "leaf3",
+          "l3_interface": "leaf3-swp10-901",
+          "interface_name": "swp10.901",
+          "ip": "10.255.1.0/31",
+          "local_as": 65002
+        },
+        "to": {
+          "node": "border1",
+          "l3_interface": "border1-ge-0-0-0-901",
+          "interface_name": "ge-0/0/0.901",
+          "ip": "10.255.1.1/31",
+          "local_as": 65100
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-leaf3-border1-tenant-a",
+        "instance": "bgp-tenant-a",
+        "vrf": "vrf-tenant-a",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "transport_link": {
+          "link": "link-leaf3-border1"
+        },
+        "bfd": false,
+        "source": "leaf3",
+        "target": "border1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "leaf3",
+          "l3_interface": "leaf3-swp10-902",
+          "interface_name": "swp10.902",
+          "ip": "10.255.1.2/31",
+          "local_as": 65002
+        },
+        "to": {
+          "node": "border1",
+          "l3_interface": "border1-ge-0-0-0-902",
+          "interface_name": "ge-0/0/0.902",
+          "ip": "10.255.1.3/31",
+          "local_as": 65100
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-leaf3-border1-tenant-b",
+        "instance": "bgp-tenant-b",
+        "vrf": "vrf-tenant-b",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "transport_link": {
+          "link": "link-leaf3-border1"
+        },
+        "bfd": false,
+        "source": "leaf3",
+        "target": "border1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "leaf3",
+          "l3_interface": "leaf3-swp10-903",
+          "interface_name": "swp10.903",
+          "ip": "10.255.1.4/31",
+          "local_as": 65002
+        },
+        "to": {
+          "node": "border1",
+          "l3_interface": "border1-ge-0-0-0-903",
+          "interface_name": "ge-0/0/0.903",
+          "ip": "10.255.1.5/31",
+          "local_as": 65100
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-leaf4-border2",
+        "instance": "bgp-default",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "transport_link": {
+          "link": "link-leaf4-border2"
+        },
+        "bfd": false,
+        "source": "leaf4",
+        "target": "border2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "leaf4",
+          "l3_interface": "leaf4-swp10-901",
+          "interface_name": "swp10.901",
+          "ip": "10.255.2.0/31",
+          "local_as": 65002
+        },
+        "to": {
+          "node": "border2",
+          "l3_interface": "border2-ge-0-0-0-901",
+          "interface_name": "ge-0/0/0.901",
+          "ip": "10.255.2.1/31",
+          "local_as": 65100
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-leaf4-border2-tenant-a",
+        "instance": "bgp-tenant-a",
+        "vrf": "vrf-tenant-a",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "transport_link": {
+          "link": "link-leaf4-border2"
+        },
+        "bfd": false,
+        "source": "leaf4",
+        "target": "border2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "leaf4",
+          "l3_interface": "leaf4-swp10-902",
+          "interface_name": "swp10.902",
+          "ip": "10.255.2.2/31",
+          "local_as": 65002
+        },
+        "to": {
+          "node": "border2",
+          "l3_interface": "border2-ge-0-0-0-902",
+          "interface_name": "ge-0/0/0.902",
+          "ip": "10.255.2.3/31",
+          "local_as": 65100
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-leaf4-border2-tenant-b",
+        "instance": "bgp-tenant-b",
+        "vrf": "vrf-tenant-b",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "transport_link": {
+          "link": "link-leaf4-border2"
+        },
+        "bfd": false,
+        "source": "leaf4",
+        "target": "border2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "leaf4",
+          "l3_interface": "leaf4-swp10-903",
+          "interface_name": "swp10.903",
+          "ip": "10.255.2.4/31",
+          "local_as": 65002
+        },
+        "to": {
+          "node": "border2",
+          "l3_interface": "border2-ge-0-0-0-903",
+          "interface_name": "ge-0/0/0.903",
+          "ip": "10.255.2.5/31",
+          "local_as": 65100
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-vfw-a1-leaf1",
+        "instance": "bgp-tenant-a",
+        "vrf": "vrf-tenant-a",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "bfd": false,
+        "source": "vfw-a1",
+        "target": "leaf1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "vfw-a1",
+          "l3_interface": "vfw-a1-port1-l3",
+          "interface_name": "port1",
+          "ip": "10.100.0.4/29",
+          "local_as": 65010
+        },
+        "to": {
+          "node": "leaf1",
+          "l3_interface": "leaf1-vlan100",
+          "interface_name": "vlan100",
+          "ip": "10.100.0.2/29",
+          "local_as": 65001
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-vfw-a1-leaf2",
+        "instance": "bgp-tenant-a",
+        "vrf": "vrf-tenant-a",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "bfd": false,
+        "source": "vfw-a1",
+        "target": "leaf2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "vfw-a1",
+          "l3_interface": "vfw-a1-port1-l3",
+          "interface_name": "port1",
+          "ip": "10.100.0.4/29",
+          "local_as": 65010
+        },
+        "to": {
+          "node": "leaf2",
+          "l3_interface": "leaf2-vlan100",
+          "interface_name": "vlan100",
+          "ip": "10.100.0.3/29",
+          "local_as": 65001
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-vfw-a2-leaf1",
+        "instance": "bgp-tenant-a",
+        "vrf": "vrf-tenant-a",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "bfd": false,
+        "source": "vfw-a2",
+        "target": "leaf1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "vfw-a2",
+          "l3_interface": "vfw-a2-port1-l3",
+          "interface_name": "port1",
+          "ip": "10.100.0.5/29",
+          "local_as": 65010
+        },
+        "to": {
+          "node": "leaf1",
+          "l3_interface": "leaf1-vlan100",
+          "interface_name": "vlan100",
+          "ip": "10.100.0.2/29",
+          "local_as": 65001
+        }
+      }
+    },
+    {
+      "data": {
+        "id": "bgp-peer-vfw-a2-leaf2",
+        "instance": "bgp-tenant-a",
+        "vrf": "vrf-tenant-a",
+        "bgp_type": "ebgp",
+        "address_families": [
+          "ipv4_unicast"
+        ],
+        "bfd": false,
+        "source": "vfw-a2",
+        "target": "leaf2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "bgp",
+        "from": {
+          "node": "vfw-a2",
+          "l3_interface": "vfw-a2-port1-l3",
+          "interface_name": "port1",
+          "ip": "10.100.0.5/29",
+          "local_as": 65010
+        },
+        "to": {
+          "node": "leaf2",
+          "l3_interface": "leaf2-vlan100",
+          "interface_name": "vlan100",
+          "ip": "10.100.0.3/29",
+          "local_as": 65001
+        }
+      }
+    }
+  ]
+}

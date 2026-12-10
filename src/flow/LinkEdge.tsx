@@ -98,8 +98,12 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const along = labelPos?.along ?? 0, side = labelPos?.side ?? PILL_SIDE
   const pill = { x: geo.mx + geo.nx * along + geo.px * side, y: geo.my + geo.ny * along + geo.py * side }
   // 弧のリンクは端点から真上に出るので、IF ラベルも真上に置く
-  const ifS = arc ? { x: geo.sx, y: geo.sy - offS } : { x: geo.sx + geo.nx * offS, y: geo.sy + geo.ny * offS }
-  const ifT = arc ? { x: geo.tx, y: geo.ty - offT } : { x: geo.tx - geo.nx * offT, y: geo.ty - geo.ny * offT }
+  // 線に沿って空きがないときは、線の横にずらす (ss / ts)
+  const sideS = labelPos?.ss ?? 0, sideT = labelPos?.ts ?? 0
+  const ifS = arc ? { x: geo.sx, y: geo.sy - offS }
+    : { x: geo.sx + geo.nx * offS + geo.px * sideS, y: geo.sy + geo.ny * offS + geo.py * sideS }
+  const ifT = arc ? { x: geo.tx, y: geo.ty - offT }
+    : { x: geo.tx - geo.nx * offT + geo.px * sideT, y: geo.ty - geo.ny * offT + geo.py * sideT }
 
   // LAG ティック (//)
   const ticks = isLag ? [-7, 7].map(off => {

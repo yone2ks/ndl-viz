@@ -372,9 +372,13 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る
+  // Layer 2 を重ねたときは、線の真ん中の VLAN のチップも避ける
   const withIp = overlays.has('l3')
+  const withRails = overlays.has('l2')
   const linkLabels = useMemo(() => placeLinkLabels(edges, nodeRects(nodes),
-    (node, ifName) => (withIp ? graph.ifIp.get(node)?.get(ifName) : undefined)), [edges, nodes, withIp, graph])
+    (node, ifName) => (withIp ? graph.ifIp.get(node)?.get(ifName) : undefined),
+    withRails ? id => graph.vlanOnLink.get(id)?.map(r => r.vlanNum) : undefined),
+  [edges, nodes, withIp, withRails, graph])
 
   // 機器: 隣の機器まで画面に入れる。VM が載るホストは入れない（遠くにあることが多く、全 VM に共通で、入れると引きすぎる）。
   // VLAN の札: 札とポートを持つ機器まで画面に入れる
