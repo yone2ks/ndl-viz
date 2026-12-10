@@ -417,14 +417,18 @@ export function buildFlow(data: TopologyData): FlowGraphData {
   const edges: Edge[] = []
   pairMap.forEach(links => {
     const around = detour(links[0].source, links[0].target)
+    // 平行な線をずらす向きは線の向き (source → target) で決まる。向きが逆の線は番号を裏返して、
+    // 同じ組の線が同じ所に重ならないようにする (vSwitch のアップリンクと vmk0 の線など)
+    const first = [links[0].source, links[0].target].sort()[0]
     links.forEach((d, i) => {
+      const slot = d.source === first ? i : links.length - 1 - i
       if (!adjacency.has(d.source)) adjacency.set(d.source, new Set())
       if (!adjacency.has(d.target)) adjacency.set(d.target, new Set())
       adjacency.get(d.source)!.add(d.target)
       adjacency.get(d.target)!.add(d.source)
       edges.push({
         id: d.id, source: d.source, target: d.target, type: 'link',
-        data: { ...d, offsetIndex: i, offsetCount: links.length,
+        data: { ...d, offsetIndex: slot, offsetCount: links.length,
           showLabel: i === Math.floor((links.length - 1) / 2), detour: around },
       })
     })
