@@ -39,7 +39,7 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
   const t = useT()
   const { overlays, hoveredId, setHoveredId, hoverVlan, adjacency, ifIp, vlanHue, selectVlan, focusVlanId,
     query, matchedIds, vniFocusNodes, vlanEndpoints, bundle, focusVrf, selectVrf, vrfFocusNodes,
-    vrfL3vni, focusVniId, vniById, overlayDomainLabel, cp, focusNodeId, closeId } = useFlowCtx()
+    vrfL3vni, focusVniId, vniById, overlayDomainLabel, cp, focusNodeId, closeId, vrfFocusVlans } = useFlowCtx()
 
   const searchActive = query !== ''
   const matched = matchedIds.has(id)
@@ -66,7 +66,11 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
   const ownIfs = (nd.l3_interfaces ?? []).filter(e => e.ip)
   const hostIp = ownIfs.length === 1 && lod !== 'far' ? ownIfs[0].ip : undefined
   // 選択中の VLAN の端点なら、その IF と IP をカードに出す（hostIp はそちらに任せる。ADR-0013 D7）
-  const endpoints = groupEndpoints(focusVlanId ? vlanEndpoints.get(focusVlanId)?.get(id) ?? [] : [])
+  // VRF のフォーカス中は、その VRF の VLAN それぞれの端点を出す
+  const litVlans = focusVlanId ? [focusVlanId] : [...(vrfFocusVlans ?? [])]
+  const isLitVlan = (vlanId: string) => litVlans.includes(vlanId)
+  const endpointsByVlan = litVlans.map(v => ({ vlanId: v, groups: groupEndpoints(vlanEndpoints.get(v)?.get(id) ?? []) }))
+  const endpoints = endpointsByVlan.flatMap(e => e.groups)
   const showHostIp = !!hostIp && !endpoints.some(g => g.ip)
   // AS とトポロジー外の相手は BGP のもの。制御プレーンで BGP を出しているときだけ
   const bgpShown = overlays.has('cp') && cp.protocols.has('bgp')
@@ -78,9 +82,13 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
   const vrfs = showVrf ? (nd.vrfs ?? []).filter(v => v !== 'vrf-default') : []
   // near 以上: IF チップ（YAML に書かれた順）
   // SVI は下の vl チップで出すので除く
-  const ifRows: { key: string; ifName: string; ip: string; ipv6?: string }[] =
+  const ifRows: { key: string; ifName: string; ip: string; ipv6?: string; vrf?: string }[] =
     nd.l3_interfaces?.filter(e => !isVlanIf(e))
-      .map(e => ({ key: e.id, ifName: l3Name(e), ip: e.ip, ipv6: e.ipv6 })) ?? []
+      .map(e => ({ key: e.id, ifName: l3Name(e), ip: e.ip, ipv6: e.ipv6, vrf: e.vrf })) ?? []
+  // VRF のフォーカス中: その VRF の IF のチップを VRF の色で強調し、ほかの IF のチップを薄くする。
+  // 上限を超えた所にあるその VRF の IF も出す (並びは変えない)
+  const shownIfs = ifRows.filter((r, i) => i < MAX_IF_CHIPS || (!!focusVrf && r.vrf === focusVrf))
+  const vrfClass = (vrf: string | undefined) => !focusVrf ? '' : vrf === focusVrf ? ' is-vrf' : ' is-off'
   const showIfs = (lod === 'near' || lod === 'detail') && ifRows.length > 0
   const [openIfs, setOpenIfs] = useState<Set<string>>(() => new Set())
   const toggleIf = (key: string) => setOpenIfs(prev => {
@@ -96,10 +104,10 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
   const sviZoomOk = overlays.has('l2') && overlays.has('l3') && (lod === 'near' || lod === 'detail')
   const svis = sviZoomOk
     ? sviEntries
-    : focusVlanId
-      ? sviEntries.filter(([v]) => v === focusVlanId)
+    : litVlans.length > 0
+      ? sviEntries.filter(([v]) => isLitVlan(v))
       : []
-  const shownSvis = svis.filter(([v], i) => i < MAX_SVI_CHIPS || v === focusVlanId)
+  const shownSvis = svis.filter(([v], i) => i < MAX_SVI_CHIPS || isLitVlan(v))
 
   // 選んだカードにだけ、もう一度押したときの動きを添える
   const clickTip = focusNodeId === id ? (closeId === id ? t.tipClickAround : t.tipClickClose) : undefined
@@ -164,10 +172,10 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
         </div>
       )}
 
-      {focusVlanId && endpoints.map(g => {
+      {endpointsByVlan.flatMap(({ vlanId, groups }) => groups.map(g => {
         return (
-          <div key={g.key} className={`card-vlan-endpoint is-${g.resolution}`}
-            style={{ '--vh': vlanHue.get(focusVlanId) ?? 40 } as React.CSSProperties}>
+          <div key={`${vlanId}:${g.key}`} className={`card-vlan-endpoint is-${g.resolution}`}
+            style={{ '--vh': vlanHue.get(vlanId) ?? 40 } as React.CSSProperties}>
             {/* ホストの IF は VLAN を設定しているわけではない (VLAN のポートはスイッチ側。ADR-0013 D7) ので、
                 VLAN 番号は出さず、枠の色で VLAN との対応を、枠線の種類で確かさ（推定は破線）を示す */}
             <code>{g.name ?? g.interfaceNames.join(', ')}</code>
@@ -177,7 +185,7 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
             {g.outside_svi_subnet && <span className="vlan-ep-note">{t.outsideSubnet}</span>}
           </div>
         )
-      })}
+      }))}
 
       {outsidePeers.length > 0 && (
         <div className="card-peers">
@@ -225,17 +233,19 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
           {shownSvis.map(([vlanId, ip]) => {
               const hue = vlanHue.get(vlanId)!
               const num = vlanId.replace(/^vlan-/, '')
-              const focused = focusVlanId === vlanId
+              // VRF のフォーカス中は、その VRF の SVI を選んだ VLAN と同じ見え方に (IP も出す)。ほかの SVI は薄く
+              const focused = isLitVlan(vlanId)
+              const off = !!focusVrf && !focused
               return (
                 <button key={vlanId} type="button"
-                  className={`svi-chip${focused ? ' is-focused' : ''}`}
+                  className={`svi-chip${focused ? ' is-focused' : ''}${off ? ' is-off' : ''}`}
                   style={{ '--vh': hue } as React.CSSProperties}
                   // 載せている間はその VLAN に載せたものとして扱う (押した直後にカードの隣の強調が VLAN の強調に勝たないように)。離れたらカードに戻す
                   onMouseEnter={() => hoverVlan(vlanId)}
                   onMouseLeave={() => setHoveredId(id)}
                   onClick={e => {
                     e.stopPropagation()
-                    selectVlan(focused ? null : vlanId)
+                    selectVlan(focusVlanId === vlanId ? null : vlanId)
                   }}>
                   <span className="svi-vlan">vl{num}</span>
                   {focused && <span className="svi-ip">{ip}</span>}
@@ -249,11 +259,12 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
       {/* IF チップ: 押すとその IF の IP を開く（もう一度押すと閉じる）*/}
       {showIfs && (
         <div className="card-ifs">
-          {ifRows.slice(0, MAX_IF_CHIPS).map(r => {
+          {shownIfs.map(r => {
             const open = openIfs.has(r.key)
             return (
               <button key={r.key} type="button"
-                className={`if-chip nodrag${open ? ' is-open' : ''}`}
+                className={`if-chip nodrag${open ? ' is-open' : ''}${vrfClass(r.vrf)}`}
+                style={focusVrf ? { '--vrf': vrfColor(focusVrf) } as React.CSSProperties : undefined}
                 onClick={e => {
                   e.stopPropagation()
                   toggleIf(r.key)
@@ -264,9 +275,9 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
               </button>
             )
           })}
-          {ifRows.length > MAX_IF_CHIPS && (
+          {ifRows.length > shownIfs.length && (
             <span className="ip-more">
-              …+{ifRows.length - MAX_IF_CHIPS}
+              …+{ifRows.length - shownIfs.length}
             </span>
           )}
         </div>

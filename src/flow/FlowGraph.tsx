@@ -9,7 +9,7 @@ import {
   type Node, type Edge, type NodeChange, type NodeTypes, type EdgeTypes,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { buildFlow } from './layout'
+import { buildFlow, type FlowGraphData } from './layout'
 import { DeviceNode } from './DeviceNode'
 import { VlanNode } from './VlanNode'
 import { LinkEdge } from './LinkEdge'
@@ -60,6 +60,33 @@ function vrfMembers(data: TopologyData, vrf: string) {
   const devices = all.filter(d => d.type === 'node' && (d.vrfs ?? []).includes(vrf)).map(d => d.id)
   const l3vnis = all.filter(d => d.type === 'l3vni' && d.vrf === vrf).map(d => d.id)
   return { vlans, devices, l3vnis }
+}
+
+/**
+ * VRF の中身が通る線: その VRF の L3 IF が載る線と、その VRF の VLAN が通る線。
+ * L3 IF の載る先 (L1 IF・LAG、サブ IF ならその parent) を、線の端の L1 IF の id と LAG の id で突き合わせる。名前では引かない
+ */
+function vrfLinks(data: TopologyData, vrf: string, graph: FlowGraphData): Set<string> {
+  const ifIds = new Set<string>(), lagIds = new Set<string>()
+  data.nodes.forEach(n => {
+    const nd = n.data as CyNodeData
+    const parentOf = new Map((nd.subinterfaces ?? []).map(s => [s.id, s.parent]))
+    const lags = new Set((nd.lags ?? []).map(l => l.id))
+    ;(nd.l3_interfaces ?? []).forEach(e => {
+      if (e.vrf !== vrf) return
+      const at = e.attaches_to ?? {}
+      const base = at.subinterface ? parentOf.get(at.subinterface) : at.interface ?? at.lag
+      if (base) (lags.has(base) ? lagIds : ifIds).add(base)
+    })
+  })
+  const vlans = new Set(vrfMembers(data, vrf).vlans)
+  const has = (set: Set<string>, v?: string) => v !== undefined && set.has(v)
+  return new Set(graph.edges.filter(e => {
+    const d = e.data as unknown as CyEdgeData
+    return has(ifIds, d.source_interface) || has(ifIds, d.target_interface)
+      || has(lagIds, d.source_lag) || has(lagIds, d.target_lag)
+      || (graph.vlanOnLink.get(e.id) ?? []).some(r => vlans.has(r.vlanId))
+  }).map(e => e.id))
 }
 
 /** 枠を描く labels の軸 (凡例で選ぶ)。前に選んだものを覚えておく */
@@ -312,6 +339,10 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     const { vlans, devices } = vrfMembers(data, focusVrf)
     return new Set([...devices, ...vlans, ...vlans.flatMap(v => [...(graph.adjacency.get(v) ?? [])])])
   }, [focusVrf, graph, data])
+  // VRF のフォーカスで残す線。両端の機器が VRF にあっても、その VRF の IF が載らない線 (ピアリンク等) は残さない
+  const vrfFocusLinks = useMemo(() => (focusVrf ? vrfLinks(data, focusVrf, graph) : null), [focusVrf, graph, data])
+  // VRF の VLAN は、選んだ VLAN と同じ見え方にする
+  const vrfFocusVlans = useMemo(() => (focusVrf ? new Set(vrfMembers(data, focusVrf).vlans) : null), [focusVrf, data])
   // 選んだ VRF の L3VNI (VRF と L3VNI は 1 対 1。validator が双方向で照合する)。トンネルを描き、VTEP のバッジを光らせる
   const vrfL3vni = useMemo(() => (focusVrf
     ? [...graph.vniById.values()].find(v => v.type === 'l3vni' && v.vrf === focusVrf) ?? null : null),
@@ -366,9 +397,9 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     ifIp: graph.ifIp, sviByVlan: graph.sviByVlan, vlanHue: graph.vlanHue,
     focusVlanId, selectVlan,
     focusVniId, setFocusVniId, vniFocusNodes,
-    focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
+    focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
     query: q, matchedIds, cp, focusNodeId, bundle, closeId, speedScale,
-  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfL3vni,
+  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る

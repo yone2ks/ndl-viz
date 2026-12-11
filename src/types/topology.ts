@@ -73,6 +73,8 @@ export interface CyNodeData {
   overlay_domains?: string[]
   /** type=node: この機器の LAG (mlndl ADR-0023。LAG は機器 1 台) */
   lags?: NodeLag[]
+  /** type=node: この機器のサブ IF (mlndl ADR-0012)。parent は載る L1 IF か LAG の id */
+  subinterfaces?: NodeSubinterface[]
   /**
    * type=node: 別の L1 IF の上に載るこの機器の L1 IF (mlndl ADR-0030 D9)。
    * vSwitch のアップリンクがホストの vmnic に載る、SR-IOV の VF が PF に載る、など
@@ -109,6 +111,13 @@ export interface AttachedInterface {
   name?: string
   /** 載る先の L1 IF。node は載る先の機器 (同じ機器のこともある) */
   attaches_to: { interface: string; interface_name?: string; node?: string }
+}
+
+export interface NodeSubinterface {
+  id: string
+  parent: string              // 載る L1 IF か LAG の id
+  vlan_id: number             // そのリンク上の 802.1Q タグ (VLAN への参照ではない。mlndl ADR-0012 D3)
+  name?: string
 }
 
 export interface NodeLag {
@@ -189,6 +198,9 @@ export interface CyEdgeData {
   description?: string       // 人が読む補足。YAML に書かれたまま (ADR-0011 D7)
   source_if?: string
   target_if?: string
+  /** 端の L1 IF の id。L3 IF・サブ IF の載る先と id で突き合わせる (name では引かない) */
+  source_interface?: string
+  target_interface?: string
   lag_id?: string
   /**
    * ndl-viz が足す線: source の L1 IF が target の L1 IF の上に載る (attached_interfaces から。mlndl ADR-0030)。

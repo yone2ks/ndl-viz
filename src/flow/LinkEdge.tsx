@@ -51,7 +51,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const lod = useStore(lodSelector)
   const t = useT()
   const { hoveredId, overlays, vlanOnLink, ifIp, focusVlanId, selectVlan,
-    query, matchedIds, vniFocusNodes, bundle, vrfFocusNodes, speedScale } = useFlowCtx()
+    query, matchedIds, vniFocusNodes, bundle, vrfFocusLinks, vrfFocusVlans, speedScale } = useFlowCtx()
   const labelPos = useContext(LinkLabelCtx)?.get(id)
   if (!sourceNode || !targetNode) return null
 
@@ -65,8 +65,9 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
 
   // このリンクを通る VLAN レール（L2 overlay ON 時）。弧のリンクには並走させない（直線に沿って描くため）
   const rails = overlays.has('l2') && !arc ? (vlanOnLink.get(id) ?? []) : []
-  // VLAN カードをホバー中・VNI のフォーカスで残す VLAN: その VLAN が通るリンクは残す
-  const isHot = (vlanId: string) => hoveredId === vlanId || !!vniFocusNodes?.has(vlanId)
+  // VLAN カードをホバー中・VNI のフォーカスで残す VLAN: その VLAN が通るリンクは残す。
+  // VRF のフォーカス中は、その VRF の VLAN を選んだ VLAN と同じく光らせる
+  const isHot = (vlanId: string) => hoveredId === vlanId || !!vniFocusNodes?.has(vlanId) || !!vrfFocusVlans?.has(vlanId)
   const hoveredRail = hoveredId !== null && rails.some(r => isHot(r.vlanId))
   const touches = hoveredId !== null
     && (source === hoveredId || target === hoveredId || hoveredRail)
@@ -75,9 +76,9 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const searchHit = searchActive && matchedIds.has(id)
   // LAG / Ethernet Segment の組にフォーカス中は、組のリンクだけを残す
   const inBundle = !!bundle?.links.has(id)
-  // VRF のフォーカス中は、両端ともその VRF に残る機器のリンクだけを残す
+  // VRF のフォーカス中は、その VRF の IF が載る線と、その VRF の VLAN が通る線だけを残す
   const dim = searchActive ? !searchHit : bundle ? !inBundle
-    : vrfFocusNodes ? !(vrfFocusNodes.has(source) && vrfFocusNodes.has(target))
+    : vrfFocusLinks ? !vrfFocusLinks.has(id)
     : (hoveredId !== null && !touches)
 
   // L3 overlay ON のとき IF ラベルに IP を併記
@@ -137,7 +138,8 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
         const base = (isLag ? 11 : 8) + 5 + ri * 5.5
         const ox = geo.px * base, oy = geo.py * base
         const hot = isHot(r.vlanId)
-        const railDim = hoveredId !== null && !hot
+        // VRF のフォーカス中は、ほかの VRF の VLAN を薄くする
+        const railDim = (hoveredId !== null || vrfFocusVlans !== null) && !hot
         return (
           <line key={r.vlanId}
             x1={geo.sx + ox} y1={geo.sy + oy} x2={geo.tx + ox} y2={geo.ty + oy}
@@ -152,7 +154,8 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
       {/* レールの VLAN ID チップ（near 以上・中央線のみ）。
           クリックでその VLAN にフォーカス。フォーカス中は他 VLAN のチップを消す */}
       {(() => {
-        const chipRails = focusVlanId ? rails.filter(r => r.vlanId === focusVlanId || isHot(r.vlanId)) : rails
+        const lit = (vlanId: string) => focusVlanId === vlanId || !!vrfFocusVlans?.has(vlanId)
+        const chipRails = focusVlanId || vrfFocusVlans ? rails.filter(r => lit(r.vlanId) || isHot(r.vlanId)) : rails
         if (chipRails.length === 0 || !(lod === 'near' || lod === 'detail') || !d.showLabel) return null
         return (
           <EdgeLabelRenderer>
@@ -160,7 +163,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
               style={{ transform: `translate(-50%,-50%) translate(${geo.mx - geo.px * (14 + chipRails.length * 4)}px,${geo.my - geo.py * (14 + chipRails.length * 4)}px)` }}>
               {chipRails.map(r => (
                 <RailChip key={r.vlanId} vlanId={r.vlanId} vlanNum={r.vlanNum} hue={r.hue}
-                  focused={focusVlanId === r.vlanId} tip={t.vlanFocus(r.vlanNum)}
+                  focused={lit(r.vlanId)} tip={t.vlanFocus(r.vlanNum)}
                   onSelect={() => selectVlan(focusVlanId === r.vlanId ? null : r.vlanId)} />
               ))}
             </div>

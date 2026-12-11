@@ -414,7 +414,8 @@ button.badge-vrf { font-family: inherit; cursor: pointer; }
 .vlan-pill-title { font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
 .vlan-pill code { font-family: 'SF Mono', monospace; font-size: 10px; opacity: 0.8; }
 .vlan-node:hover .vlan-pill,
-.vlan-node.is-selected .vlan-pill {
+.vlan-node.is-selected .vlan-pill,
+.vlan-node.is-lit .vlan-pill {
   box-shadow: 0 0 0 1.5px hsla(var(--vhue), 75%, 55%, 0.5), 0 0 18px hsla(var(--vhue), 75%, 55%, 0.25);
 }
 
@@ -929,3 +930,14 @@ button.vni-tab { cursor: pointer; line-height: inherit; }
 }
 [data-theme="light"] .edge-if.session-end { color: #334155; }
 [data-theme="light"] .badge-peer { color: #c2410c; border-color: rgba(194, 65, 12, 0.4); }
+
+/* ── VRF のフォーカス中の IF / SVI のチップ: その VRF の IF は VRF の色で、ほかの IF は薄く ──
+   (light テーマの .if-chip より後に置いて上書きする) */
+.if-chip.is-vrf, .svi-chip.is-vrf,
+[data-theme="light"] .if-chip.is-vrf, [data-theme="light"] .svi-chip.is-vrf {
+  color: var(--vrf);
+  background: color-mix(in srgb, var(--vrf) 14%, transparent);
+  border-color: var(--vrf);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vrf) 35%, transparent);
+}
+.if-chip.is-off, .svi-chip.is-off { opacity: 0.35; }

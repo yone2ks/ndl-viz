@@ -2313,6 +2313,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "swp51",
+        "source_interface": "a-spine1-swp1",
+        "target_interface": "a-leaf1-swp51",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2326,6 +2328,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "swp51",
+        "source_interface": "a-spine1-swp2",
+        "target_interface": "a-leaf2-swp51",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2339,6 +2343,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "Ethernet1/1",
+        "source_interface": "a-spine1-swp3",
+        "target_interface": "a-bgw1-e1-1",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2352,6 +2358,8 @@
         "type": "link",
         "source_if": "swp4",
         "target_if": "Ethernet1/1",
+        "source_interface": "a-spine1-swp4",
+        "target_interface": "a-bgw2-e1-1",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2365,6 +2373,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "swp52",
+        "source_interface": "a-spine2-swp1",
+        "target_interface": "a-leaf1-swp52",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2378,6 +2388,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "swp52",
+        "source_interface": "a-spine2-swp2",
+        "target_interface": "a-leaf2-swp52",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2391,6 +2403,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "Ethernet1/2",
+        "source_interface": "a-spine2-swp3",
+        "target_interface": "a-bgw1-e1-2",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2404,6 +2418,8 @@
         "type": "link",
         "source_if": "swp4",
         "target_if": "Ethernet1/2",
+        "source_interface": "a-spine2-swp4",
+        "target_interface": "a-bgw2-e1-2",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2417,6 +2433,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "eth0",
+        "source_interface": "a-leaf1-swp1",
+        "target_interface": "a-server1-eth0",
         "link_speed": "10G",
         "link_role": "access",
         "lag_id": "lag-a-leaf1-server1",
@@ -2434,6 +2452,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "eth1",
+        "source_interface": "a-leaf2-swp1",
+        "target_interface": "a-server1-eth1",
         "link_speed": "10G",
         "link_role": "access",
         "lag_id": "lag-a-leaf2-server1",
@@ -2451,6 +2471,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "swp51",
+        "source_interface": "b-spine1-swp1",
+        "target_interface": "b-leaf1-swp51",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2464,6 +2486,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "swp51",
+        "source_interface": "b-spine1-swp2",
+        "target_interface": "b-leaf2-swp51",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2477,6 +2501,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "Ethernet1/1",
+        "source_interface": "b-spine1-swp3",
+        "target_interface": "b-bgw1-e1-1",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2490,6 +2516,8 @@
         "type": "link",
         "source_if": "swp4",
         "target_if": "Ethernet1/1",
+        "source_interface": "b-spine1-swp4",
+        "target_interface": "b-bgw2-e1-1",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2503,6 +2531,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "swp52",
+        "source_interface": "b-spine2-swp1",
+        "target_interface": "b-leaf1-swp52",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2516,6 +2546,8 @@
         "type": "link",
         "source_if": "swp2",
         "target_if": "swp52",
+        "source_interface": "b-spine2-swp2",
+        "target_interface": "b-leaf2-swp52",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2529,6 +2561,8 @@
         "type": "link",
         "source_if": "swp3",
         "target_if": "Ethernet1/2",
+        "source_interface": "b-spine2-swp3",
+        "target_interface": "b-bgw1-e1-2",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2542,6 +2576,8 @@
         "type": "link",
         "source_if": "swp4",
         "target_if": "Ethernet1/2",
+        "source_interface": "b-spine2-swp4",
+        "target_interface": "b-bgw2-e1-2",
         "link_speed": "10G",
         "link_role": "underlay"
       }
@@ -2555,6 +2591,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "eth0",
+        "source_interface": "b-leaf1-swp1",
+        "target_interface": "b-server1-eth0",
         "link_speed": "10G",
         "link_role": "access",
         "lag_id": "lag-b-leaf1-server1",
@@ -2572,6 +2610,8 @@
         "type": "link",
         "source_if": "swp1",
         "target_if": "eth1",
+        "source_interface": "b-leaf2-swp1",
+        "target_interface": "b-server1-eth1",
         "link_speed": "10G",
         "link_role": "access",
         "lag_id": "lag-b-leaf2-server1",
@@ -2589,6 +2629,8 @@
         "type": "link",
         "source_if": "Ethernet1/3",
         "target_if": "Ethernet1/3",
+        "source_interface": "a-bgw1-e1-3",
+        "target_interface": "b-bgw1-e1-3",
         "link_speed": "10G",
         "link_role": "dci"
       }
@@ -2602,6 +2644,8 @@
         "type": "link",
         "source_if": "Ethernet1/3",
         "target_if": "Ethernet1/3",
+        "source_interface": "a-bgw2-e1-3",
+        "target_interface": "b-bgw2-e1-3",
         "link_speed": "10G",
         "link_role": "dci"
       }
