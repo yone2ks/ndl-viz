@@ -341,6 +341,8 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   }, [focusVrf, graph, data])
   // VRF のフォーカスで残す線。両端の機器が VRF にあっても、その VRF の IF が載らない線 (ピアリンク等) は残さない
   const vrfFocusLinks = useMemo(() => (focusVrf ? vrfLinks(data, focusVrf, graph) : null), [focusVrf, graph, data])
+  // VRF の VLAN は、選んだ VLAN と同じ見え方にする
+  const vrfFocusVlans = useMemo(() => (focusVrf ? new Set(vrfMembers(data, focusVrf).vlans) : null), [focusVrf, data])
   // 選んだ VRF の L3VNI (VRF と L3VNI は 1 対 1。validator が双方向で照合する)。トンネルを描き、VTEP のバッジを光らせる
   const vrfL3vni = useMemo(() => (focusVrf
     ? [...graph.vniById.values()].find(v => v.type === 'l3vni' && v.vrf === focusVrf) ?? null : null),
@@ -395,9 +397,9 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     ifIp: graph.ifIp, sviByVlan: graph.sviByVlan, vlanHue: graph.vlanHue,
     focusVlanId, selectVlan,
     focusVniId, setFocusVniId, vniFocusNodes,
-    focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfL3vni,
+    focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
     query: q, matchedIds, cp, focusNodeId, bundle, closeId, speedScale,
-  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfL3vni,
+  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る

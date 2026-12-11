@@ -15,7 +15,7 @@ export const VlanNode = memo(function VlanNode({ id, data, selected }: NodeProps
   const nd = data as unknown as CyNodeData & { hue?: number; pillW?: number }
   const { overlays, vniByVlan, sviByVlan, hoveredId, setHoveredId, adjacency,
     query, matchedIds, focusVlanId, focusVniId, setFocusVniId, vniFocusNodes, bundle,
-    focusVrf, selectVrf, vrfFocusNodes, closeId } = useFlowCtx()
+    focusVrf, selectVrf, vrfFocusNodes, vrfFocusVlans, closeId } = useFlowCtx()
   const t = useT()
   const visible = overlays.has('l2')
   const open = focusVlanId === id
@@ -36,7 +36,7 @@ export const VlanNode = memo(function VlanNode({ id, data, selected }: NodeProps
 
   return (
     <div
-      className={`vlan-node${visible ? '' : ' is-hidden'}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}${open ? ' is-open' : ''}`}
+      className={`vlan-node${visible ? '' : ' is-hidden'}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}${open ? ' is-open' : ''}${vrfFocusVlans?.has(id) ? ' is-lit' : ''}`}
       style={{ '--vhue': hue, width: nd.pillW } as React.CSSProperties}
       data-tip={open ? (closeId === id ? t.tipClickVlanAround : t.tipClickClose) : undefined}
       onMouseEnter={() => setHoveredId(id)}

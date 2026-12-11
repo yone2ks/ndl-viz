@@ -414,7 +414,8 @@ button.badge-vrf { font-family: inherit; cursor: pointer; }
 .vlan-pill-title { font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
 .vlan-pill code { font-family: 'SF Mono', monospace; font-size: 10px; opacity: 0.8; }
 .vlan-node:hover .vlan-pill,
-.vlan-node.is-selected .vlan-pill {
+.vlan-node.is-selected .vlan-pill,
+.vlan-node.is-lit .vlan-pill {
   box-shadow: 0 0 0 1.5px hsla(var(--vhue), 75%, 55%, 0.5), 0 0 18px hsla(var(--vhue), 75%, 55%, 0.25);
 }
 

@@ -57,6 +57,11 @@ export interface FlowCtxValue {
    * その VRF の VLAN が通る線。フォーカスなしなら null
    */
   vrfFocusLinks: Set<string> | null
+  /**
+   * VRF のフォーカスで、選んだ VLAN と同じ見え方にする VLAN (SVI がその VRF にある VLAN)。
+   * 線の VLAN を実線で光らせ、チップ・札・SVI・端点を選んだ VLAN と同じに出す。フォーカスなしなら null
+   */
+  vrfFocusVlans: Set<string> | null
   /** 選んだ VRF の L3VNI。VRF のフォーカス中はそのトンネルを描き、VTEP のバッジを光らせる。なければ null */
   vrfL3vni: CyNodeData | null
   /** 検索クエリ（IP/ホスト名/VLAN/VRF）。空なら検索なし */
