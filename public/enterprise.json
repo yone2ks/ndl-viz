@@ -196,6 +196,14 @@
             "mtu": 1400
           }
         ],
+        "subinterfaces": [
+          {
+            "id": "subif-tokyo-rtr2-te0-130",
+            "parent": "tokyo-rtr2-te0",
+            "vlan_id": 130,
+            "name": "Te0/0/0.130"
+          }
+        ],
         "l3_interfaces": [
           {
             "id": "tokyo-rtr2-lo",
@@ -214,6 +222,16 @@
               "interface": "tokyo-rtr2-te0"
             },
             "ip": "10.0.1.5/30"
+          },
+          {
+            "id": "tokyo-rtr2-te0-130",
+            "name": "Te0/0/0.130",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-tokyo-rtr2-te0-130"
+            },
+            "ip": "10.130.255.10/30",
+            "vrf": "vrf-guest"
           },
           {
             "id": "tokyo-rtr2-ge1-l3",
@@ -236,6 +254,9 @@
             },
             "ip": "203.0.113.2/30"
           }
+        ],
+        "vrfs": [
+          "vrf-guest"
         ],
         "local_as": 65001,
         "bgp_sessions": [
@@ -414,6 +435,26 @@
             }
           }
         ],
+        "subinterfaces": [
+          {
+            "id": "subif-tokyo-core2-te2-130",
+            "parent": "tokyo-core2-te2",
+            "vlan_id": 130,
+            "name": "Te1/0/2.130"
+          },
+          {
+            "id": "subif-tokyo-core2-te3-130",
+            "parent": "tokyo-core2-te3",
+            "vlan_id": 130,
+            "name": "Te1/0/3.130"
+          },
+          {
+            "id": "subif-tokyo-core2-te1-130",
+            "parent": "tokyo-core2-te1",
+            "vlan_id": 130,
+            "name": "Te1/0/1.130"
+          }
+        ],
         "l3_interfaces": [
           {
             "id": "tokyo-core2-lo",
@@ -456,7 +497,40 @@
               "interface": "tokyo-core2-te3"
             },
             "ip": "10.0.1.25/30"
+          },
+          {
+            "id": "tokyo-core2-te2-130",
+            "name": "Te1/0/2.130",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-tokyo-core2-te2-130"
+            },
+            "ip": "10.130.255.1/30",
+            "vrf": "vrf-guest"
+          },
+          {
+            "id": "tokyo-core2-te3-130",
+            "name": "Te1/0/3.130",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-tokyo-core2-te3-130"
+            },
+            "ip": "10.130.255.5/30",
+            "vrf": "vrf-guest"
+          },
+          {
+            "id": "tokyo-core2-te1-130",
+            "name": "Te1/0/1.130",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-tokyo-core2-te1-130"
+            },
+            "ip": "10.130.255.9/30",
+            "vrf": "vrf-guest"
           }
+        ],
+        "vrfs": [
+          "vrf-guest"
         ]
       }
     },
@@ -472,6 +546,14 @@
         "labels": {
           "site": "tokyo"
         },
+        "subinterfaces": [
+          {
+            "id": "subif-tokyo-dist1-te2-130",
+            "parent": "tokyo-dist1-te2",
+            "vlan_id": 130,
+            "name": "Te1/0/2.130"
+          }
+        ],
         "l3_interfaces": [
           {
             "id": "tokyo-dist1-lo",
@@ -530,11 +612,43 @@
                 "priority": 100
               }
             ]
+          },
+          {
+            "id": "tokyo-dist1-vlan130",
+            "name": "Vlan130",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-130"
+            },
+            "ip": "10.130.0.2/24",
+            "vrf": "vrf-guest",
+            "gateway_redundancy": [
+              {
+                "mode": "vrrp",
+                "group_id": 130,
+                "vip": "10.130.0.1",
+                "priority": 110
+              }
+            ]
+          },
+          {
+            "id": "tokyo-dist1-te2-130",
+            "name": "Te1/0/2.130",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-tokyo-dist1-te2-130"
+            },
+            "ip": "10.130.255.2/30",
+            "vrf": "vrf-guest"
           }
+        ],
+        "vrfs": [
+          "vrf-guest"
         ],
         "vlans": [
           "vlan-110",
-          "vlan-120"
+          "vlan-120",
+          "vlan-130"
         ]
       }
     },
@@ -550,6 +664,14 @@
         "labels": {
           "site": "tokyo"
         },
+        "subinterfaces": [
+          {
+            "id": "subif-tokyo-dist2-te2-130",
+            "parent": "tokyo-dist2-te2",
+            "vlan_id": 130,
+            "name": "Te1/0/2.130"
+          }
+        ],
         "l3_interfaces": [
           {
             "id": "tokyo-dist2-lo",
@@ -608,11 +730,43 @@
                 "priority": 110
               }
             ]
+          },
+          {
+            "id": "tokyo-dist2-vlan130",
+            "name": "Vlan130",
+            "attachment": "vlan",
+            "attaches_to": {
+              "vlan": "vlan-130"
+            },
+            "ip": "10.130.0.3/24",
+            "vrf": "vrf-guest",
+            "gateway_redundancy": [
+              {
+                "mode": "vrrp",
+                "group_id": 130,
+                "vip": "10.130.0.1",
+                "priority": 100
+              }
+            ]
+          },
+          {
+            "id": "tokyo-dist2-te2-130",
+            "name": "Te1/0/2.130",
+            "attachment": "subinterface",
+            "attaches_to": {
+              "subinterface": "subif-tokyo-dist2-te2-130"
+            },
+            "ip": "10.130.255.6/30",
+            "vrf": "vrf-guest"
           }
+        ],
+        "vrfs": [
+          "vrf-guest"
         ],
         "vlans": [
           "vlan-110",
-          "vlan-120"
+          "vlan-120",
+          "vlan-130"
         ]
       }
     },
@@ -630,7 +784,8 @@
         },
         "vlans": [
           "vlan-110",
-          "vlan-120"
+          "vlan-120",
+          "vlan-130"
         ]
       }
     },
@@ -648,7 +803,8 @@
         },
         "vlans": [
           "vlan-110",
-          "vlan-120"
+          "vlan-120",
+          "vlan-130"
         ]
       }
     },
@@ -666,7 +822,8 @@
         },
         "vlans": [
           "vlan-110",
-          "vlan-120"
+          "vlan-120",
+          "vlan-130"
         ]
       }
     },
@@ -1165,6 +1322,18 @@
         "vlan_id": 120,
         "name": "voice",
         "subnet": "10.120.0.0/24"
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-130",
+        "label": "VLAN 130\nguest",
+        "layer": "layer2",
+        "type": "vlan",
+        "vlan_id": 130,
+        "name": "guest",
+        "subnet": "10.130.0.0/24",
+        "vrf_name": "vrf-guest"
       }
     },
     {
@@ -1875,6 +2044,89 @@
     },
     {
       "data": {
+        "id": "vlan-vlan-130-tokyo-dist1",
+        "source": "vlan-130",
+        "target": "tokyo-dist1",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 130,
+        "tagged_on": [
+          "Te1/0/3",
+          "Te1/0/5",
+          "Te1/0/6",
+          "Te1/0/7"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-130-tokyo-dist2",
+        "source": "vlan-130",
+        "target": "tokyo-dist2",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 130,
+        "tagged_on": [
+          "Te1/0/3",
+          "Te1/0/5",
+          "Te1/0/6",
+          "Te1/0/7"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-130-tokyo-acc1",
+        "source": "vlan-130",
+        "target": "tokyo-acc1",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 130,
+        "tagged_on": [
+          "Te1/1/1",
+          "Te1/1/2"
+        ],
+        "untagged_on": [
+          "Gi1/0/3"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-130-tokyo-acc2",
+        "source": "vlan-130",
+        "target": "tokyo-acc2",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 130,
+        "tagged_on": [
+          "Te1/1/1",
+          "Te1/1/2"
+        ],
+        "untagged_on": [
+          "Gi1/0/3"
+        ]
+      }
+    },
+    {
+      "data": {
+        "id": "vlan-vlan-130-tokyo-acc3",
+        "source": "vlan-130",
+        "target": "tokyo-acc3",
+        "layer": "layer2",
+        "type": "vlan_member",
+        "vlan_id": 130,
+        "tagged_on": [
+          "Te1/1/1",
+          "Te1/1/2"
+        ],
+        "untagged_on": [
+          "Gi1/0/3"
+        ]
+      }
+    },
+    {
+      "data": {
         "id": "vlan-vlan-210-osaka-sw",
         "source": "vlan-210",
         "target": "osaka-sw",
@@ -2269,6 +2521,84 @@
         "instance": "ospf-tokyo",
         "transport_link": {
           "link": "link-tokyo-core2-dist2"
+        },
+        "area": "0.0.0.0"
+      }
+    },
+    {
+      "data": {
+        "id": "ospf-adj-tokyo-guest-core2-dist1",
+        "source": "tokyo-core2",
+        "target": "tokyo-dist1",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "ospf",
+        "from": {
+          "node": "tokyo-core2",
+          "interface": "tokyo-core2-te2-130",
+          "interface_name": "Te1/0/2.130"
+        },
+        "to": {
+          "node": "tokyo-dist1",
+          "interface": "tokyo-dist1-te2-130",
+          "interface_name": "Te1/0/2.130"
+        },
+        "bfd": false,
+        "instance": "ospf-guest",
+        "transport_link": {
+          "link": "link-tokyo-core2-dist1"
+        },
+        "area": "0.0.0.0"
+      }
+    },
+    {
+      "data": {
+        "id": "ospf-adj-tokyo-guest-core2-dist2",
+        "source": "tokyo-core2",
+        "target": "tokyo-dist2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "ospf",
+        "from": {
+          "node": "tokyo-core2",
+          "interface": "tokyo-core2-te3-130",
+          "interface_name": "Te1/0/3.130"
+        },
+        "to": {
+          "node": "tokyo-dist2",
+          "interface": "tokyo-dist2-te2-130",
+          "interface_name": "Te1/0/2.130"
+        },
+        "bfd": false,
+        "instance": "ospf-guest",
+        "transport_link": {
+          "link": "link-tokyo-core2-dist2"
+        },
+        "area": "0.0.0.0"
+      }
+    },
+    {
+      "data": {
+        "id": "ospf-adj-tokyo-guest-rtr2-core2",
+        "source": "tokyo-rtr2",
+        "target": "tokyo-core2",
+        "layer": "control_plane",
+        "type": "routing_neighbor",
+        "protocol": "ospf",
+        "from": {
+          "node": "tokyo-rtr2",
+          "interface": "tokyo-rtr2-te0-130",
+          "interface_name": "Te0/0/0.130"
+        },
+        "to": {
+          "node": "tokyo-core2",
+          "interface": "tokyo-core2-te1-130",
+          "interface_name": "Te1/0/1.130"
+        },
+        "bfd": false,
+        "instance": "ospf-guest",
+        "transport_link": {
+          "link": "link-tokyo-rtr2-core2"
         },
         "area": "0.0.0.0"
       }
