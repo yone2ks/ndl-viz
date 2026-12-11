@@ -20,7 +20,7 @@
 | 見本 | 内容 |
 |---|---|
 | [datacenter.json](https://yone2ks.github.io/ndl-viz/?data=datacenter.json) | はじめての方に。データセンター 1 つ。Spine-Leaf の EVPN-VXLAN の上に ESXi・vSwitch・VM とベアメタルが載る。VLAN 110 が VXLAN で 2 つのラックにまたがること、冗長の組の FW 2 台が同じホストに載っていること、border への 1 本のリンクに 3 つの VRF のセッションが載っていることを、層をまたいで読む。凡例の「枠」で rack・cluster・tenant を囲める |
-| [enterprise.json](https://yone2ks.github.io/ndl-viz/?data=enterprise.json) | 企業網。本社のキャンパスの 3 層 (core / distribution / access) と 3 つの拠点を、専用線・事業者網 (IP-VPN・広域イーサ・インターネット VPN) でつなぎ、AWS へ閉域接続。OSPF・BGP・VRRP |
+| [enterprise.json](https://yone2ks.github.io/ndl-viz/?data=enterprise.json) | 企業網。本社のキャンパスの 3 層 (core / distribution / access) と 3 つの拠点を、専用線・事業者網 (IP-VPN・広域イーサ・インターネット VPN) でつなぎ、AWS へ閉域接続。OSPF・BGP・VRRP。ゲスト用の VRF は社内と同じ上りの上を VRF-lite でインターネットへ出る (VRF のバッジを押すと、その VRF の IF・VLAN・線に絞れる) |
 | [evpn-multisite.json](https://yone2ks.github.io/ndl-viz/?data=evpn-multisite.json) | 2 拠点の DC の EVPN Multi-Site。サイトの中と DCI をオーバーレイのドメインに分け、anycast の BGW がつなぐ |
 
 手元の JSON は、デモの画面にドロップしても開けます。ファイルはブラウザの中で読むだけで、どこにも送りません。
