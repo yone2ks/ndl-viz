@@ -23,6 +23,7 @@ import { roleStyle, speedScale as speedScaleOf } from './palette'
 import { l3Name } from './l3'
 import { labelValues, frameAxisKeys, frameColor } from './labels'
 import { edgeShown, type CpView } from './session'
+import { vrfMembers, type Focus } from './focus'
 import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData, NodeVtep } from '../types/topology'
 import './flow.css'
 
@@ -35,9 +36,11 @@ interface Props {
   /** 制御プレーンのボタンの ▾ で選んだもの */
   cp: CpView
   query: string
+  /** 今見ているもの (focus.ts)。キャンバスで選ぶと onFocus で入れ替える */
+  focus: Focus | null
+  onFocus: (f: Focus | null) => void
+  /** プロパティのパネルに出すもの。focus から決める */
   onSelect: (el: { data: CyNodeData | CyEdgeData } | null) => void
-  /** ノード・エッジ・空白を押したとき（検索の強調を外すのに使う）*/
-  onCanvasClick?: () => void
   /** 検索で当たったものの数。検索語がなければ null */
   onMatchSummary?: (s: MatchSummary | null) => void
 }
@@ -47,20 +50,6 @@ interface Props {
  * 当たった機器に載るので含めた機器、links は検索語で直接当たったリンク (当たった機器につながるだけのリンクは数えない)
  */
 export interface MatchSummary { devices: number; riders: number; vlans: number; links: number }
-
-/**
- * VRF の中身: その VRF の SVI を持つ VLAN、その VRF の L3 IF を持つ機器、その VRF の L3VNI。
- * VLAN と VRF の関係は MLNDL に直接は書かず、SVI (attaches_to: {vlan:}) の vrf から導く (エクスポーターの vrf_name)
- */
-function vrfMembers(data: TopologyData, vrf: string) {
-  // 図に VLAN のカードを出さない VLAN (ポートのない L3VNI の transit VLAN 等) も含めるので、図ではなく JSON から引く
-  const all = data.nodes.map(n => n.data as CyNodeData)
-  const vlans = all.filter(d => d.type === 'vlan' && d.vrf_name === vrf)
-    .sort((a, b) => (a.vlan_id ?? 0) - (b.vlan_id ?? 0)).map(d => d.id)
-  const devices = all.filter(d => d.type === 'node' && (d.vrfs ?? []).includes(vrf)).map(d => d.id)
-  const l3vnis = all.filter(d => d.type === 'l3vni' && d.vrf === vrf).map(d => d.id)
-  return { vlans, devices, l3vnis }
-}
 
 /**
  * VRF の中身が通る線: その VRF の L3 IF が載る線と、その VRF の VLAN が通る線。
@@ -158,7 +147,7 @@ function labelMatches(data: TopologyData, q: string): { direct: Set<string>; all
   return { direct: hit(own), all: hit(all) }
 }
 
-function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, onMatchSummary }: Props) {
+function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, onMatchSummary }: Props) {
   const graph = useMemo(() => buildFlow(data), [data])
 
   // ── labels の軸の枠 (サイトの枠のほかに、選んだ軸の値ごとに同じ色の枠で囲む)。並べ方は変えない ──
@@ -270,13 +259,6 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   const goToMatchesRef = useRef(goToMatches)
   useEffect(() => { goToMatchesRef.current = goToMatches })
 
-  // graph が変わるたびにノード測定完了後に fitView を再実行。検索語があれば (URL の ?q= で開いたときなど)、当たった所へ動かす
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!goToMatchesRef.current(0)) fitView({ ...FIT_VIEW, duration: 0 })
-    }, 50)
-    return () => clearTimeout(timer)
-  }, [graph, fitView])
 
   // クエリ変更時、当たった所へ画面を動かす
   const [prevQ, setPrevQ] = useState(q)
@@ -288,13 +270,24 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   // ノード位置はドラッグ可能にするためローカル state で管理
   const [nodes, setNodes] = useState<Node[]>(graph.nodes)
   const [prevGraph, setPrevGraph] = useState(graph)
-  // 押した機器に永続フォーカス（ホバー・VLAN のフォーカスが優先）
-  const [focusNodeId, setFocusNodeId] = useState<string | null>(null)
-  // VRF のバッジを押したときのフォーカス
-  const [focusVrf, setFocusVrf] = useState<string | null>(null)
-  // 選んだカードをもう一度押して近づいたとき、そのカードの id。もう一度押すと周りを見る画面に戻る
+  // 今見ているもの (focus) から、種類ごとの選択を取り出す。選択は 1 つなので、どれか 1 つだけが値を持つ
+  const focusNodeId = focus?.kind === 'node' ? focus.id : null
+  const focusVlanId = focus?.kind === 'vlan' ? focus.id : null
+  // VLAN の札の中のタブで選んだ VNI。その VNI が載る VTEP 間のトンネルを描く
+  const focusVniId = focus?.kind === 'vlan' ? focus.vni ?? null : null
+  const focusVrf = focus?.kind === 'vrf' ? focus.id : null
+  const focusLinkId = focus?.kind === 'link' ? focus.id : null
+  // 選んだカードをもう一度押して近づいたとき、そのカードの id。もう一度押すと周りを見る画面に戻る (画面の動きなので focus とは別に持つ)
   const [closeId, setCloseId] = useState<string | null>(null)
-  if (graph !== prevGraph) { setPrevGraph(graph); setNodes(graph.nodes); setFocusNodeId(null); setFocusVrf(null); setCloseId(null) }
+  if (graph !== prevGraph) { setPrevGraph(graph); setNodes(graph.nodes); setCloseId(null) }
+  // カードを押してから画面を動かすまでのタイマー (handleNodeClick)。ほかの選び方で選んだら取り消す
+  const pendingMove = useRef<number | undefined>(undefined)
+  // キャンバスから選ぶ (null で外す)。近づいた状態と、待っている画面の動きは取り消す
+  const choose = useCallback((f: Focus | null) => {
+    window.clearTimeout(pendingMove.current)
+    setCloseId(null)
+    onFocus(f)
+  }, [onFocus])
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => setNodes(ns => applyNodeChanges(changes, ns)),
     [],
@@ -305,19 +298,12 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   // リンクのホバー / 選択。LAG・Ethernet Segment の組を一緒に目立たせる（ホバーを優先）
   const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null)
-  const [focusLinkId, setFocusLinkId] = useState<string | null>(null)
   // VLAN のチップにマウスを載せたとき: その VLAN に載せたものとして扱う (null で外す)。
   // 線のチップは描画の上ではリンクの中 (EdgeLabelRenderer の portal) にあり、React はチップに載せるとリンクにも載せたと数える。
   // そのままだとリンクの入る LAG の組の強調が VLAN の強調より勝つので、リンクのホバーは外す
   const hoverVlan = useCallback((vlanId: string | null) => { setHoveredId(vlanId); setHoveredLinkId(null) }, [])
   const bundle = (hoveredLinkId && graph.linkBundles.get(hoveredLinkId))
     || (focusLinkId && graph.linkBundles.get(focusLinkId)) || null
-  // VLAN カード選択中はその VLAN に永続フォーカス（ホバーは一時的に優先）
-  const [focusVlanId, setFocusVlanId] = useState<string | null>(null)
-  // カードを押してから画面を動かすまでのタイマー (handleNodeClick)。ほかの選び方で選んだら取り消す
-  const pendingMove = useRef<number | undefined>(undefined)
-  // VNI タブ選択中は、その VNI が載る VTEP 間のトンネルを描く
-  const [focusVniId, setFocusVniId] = useState<string | null>(null)
   const vniFocusNodes = useMemo(() => {
     const vni = focusVniId ? graph.vniById.get(focusVniId) : undefined
     if (!vni) return null
@@ -348,25 +334,41 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     ? [...graph.vniById.values()].find(v => v.type === 'l3vni' && v.vrf === focusVrf) ?? null : null),
   [focusVrf, graph])
   // VRF を選ぶ (null で外す)。パネルにはその VRF の中身を出す
-  const selectVrf = useCallback((vrf: string | null) => {
-    setFocusVrf(vrf)
-    setFocusVlanId(null); setFocusVniId(null); setFocusNodeId(null); setFocusLinkId(null); setCloseId(null)
-    onCanvasClick?.()
-    if (!vrf) { onSelect(null); return }
-    const { vlans, devices, l3vnis } = vrfMembers(data, vrf)
-    // 空の一覧は出さない (L3VNI のない VRF-lite、SVI のない VRF)
-    const summary = { id: vrf, type: 'vrf', ...(l3vnis.length && { l3vni: l3vnis }), ...(vlans.length && { vlans }), nodes: devices }
-    onSelect({ data: summary as unknown as CyNodeData })
-  }, [data, onSelect, onCanvasClick])
+  const selectVrf = useCallback((vrf: string | null) => choose(vrf ? { kind: 'vrf', id: vrf } : null), [choose])
   // VLAN を選ぶ (null で外す)。線や機器のカードの VLAN のチップから呼ぶ。VLAN の札を押したときと同じものを選び、
   // ほかの選択 (機器・リンク・VRF・VNI) を外してパネルに VLAN を出す。画面は動かさない (チップは近づいて見ているときに押すので)
-  const selectVlan = useCallback((vlanId: string | null) => {
-    window.clearTimeout(pendingMove.current)
-    setFocusVlanId(vlanId); setFocusVrf(null); setFocusVniId(null); setFocusNodeId(null); setFocusLinkId(null); setCloseId(null)
-    onCanvasClick?.()
-    const vlan = vlanId ? graph.nodes.find(n => n.id === vlanId) : undefined
-    onSelect(vlan ? { data: vlan.data as unknown as CyNodeData } : null)
-  }, [graph, onSelect, onCanvasClick])
+  const selectVlan = useCallback((vlanId: string | null) => choose(vlanId ? { kind: 'vlan', id: vlanId } : null), [choose])
+  // VLAN の札の中の VNI のタブ (null でタブを外し、VLAN の選択に戻る)。札は開いたまま、近づいた状態も保つ
+  const selectVni = useCallback((vlanId: string, vni: string | null) =>
+    onFocus(vni ? { kind: 'vlan', id: vlanId, vni } : { kind: 'vlan', id: vlanId }), [onFocus])
+
+  // プロパティのパネルに出すもの。focus から決める (URL の ?focus= で開いたときも同じ)。データにないものを指していれば外す
+  const panel = useMemo<{ data: CyNodeData | CyEdgeData } | null | undefined>(() => {
+    if (!focus || focus.kind === 'search') return null
+    if (focus.kind === 'vrf') {
+      const { vlans, devices, l3vnis } = vrfMembers(data, focus.id)
+      if (!devices.length && !vlans.length) return undefined
+      // 空の一覧は出さない (L3VNI のない VRF-lite、SVI のない VRF)
+      const summary = { id: focus.id, type: 'vrf', ...(l3vnis.length && { l3vni: l3vnis }), ...(vlans.length && { vlans }), nodes: devices }
+      return { data: summary as unknown as CyNodeData }
+    }
+    if (focus.kind === 'link' || focus.kind === 'edge') {
+      const e = graph.edges.find(x => x.id === focus.id)
+      return e ? { data: e.data as unknown as CyEdgeData } : undefined
+    }
+    const n = graph.nodes.find(x => x.id === focus.id && x.type === (focus.kind === 'node' ? 'device' : 'vlan'))
+    if (!n) return undefined
+    if (focus.kind === 'vlan' && focus.vni && !graph.vniById.has(focus.vni)) return undefined
+    return { data: n.data as unknown as CyNodeData }
+  }, [focus, graph, data])
+  useEffect(() => {
+    if (panel === undefined) onFocus(null)
+    else onSelect(panel)
+  }, [panel, onFocus, onSelect])
+  // カードの選んだ印 (React Flow の selected) を focus に合わせる。札の × や検索で選択を外したとき、URL から選んで開いたときも揃う
+  const selectedCard = focus?.kind === 'node' || focus?.kind === 'vlan' ? focus.id : null
+  const shownNodes = useMemo(() => nodes.map(n => (!!n.selected !== (n.id === selectedCard)
+    ? { ...n, selected: n.id === selectedCard } : n)), [nodes, selectedCard])
   // フォーカスで残す隣: L1 の隣と VLAN に、表示中のオーバーレイの線の相手を足す（線だけ残って相手が薄くならないように）
   const adjacency = useMemo(() => {
     const adj = new Map([...graph.adjacency].map(([id, set]) => [id, new Set(set)]))
@@ -396,10 +398,10 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     vlanOnLink: graph.vlanOnLink,
     ifIp: graph.ifIp, sviByVlan: graph.sviByVlan, vlanHue: graph.vlanHue,
     focusVlanId, selectVlan,
-    focusVniId, setFocusVniId, vniFocusNodes,
+    focusVniId, selectVni, vniFocusNodes,
     focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
     query: q, matchedIds, cp, focusNodeId, bundle, closeId, speedScale,
-  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
+  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, selectVni, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
     graph, adjacency, q, matchedIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る
@@ -413,12 +415,12 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
 
   // 機器: 隣の機器まで画面に入れる。VM が載るホストは入れない（遠くにあることが多く、全 VM に共通で、入れると引きすぎる）。
   // VLAN の札: 札とポートを持つ機器まで画面に入れる
-  const showAround = useCallback((node: Node) => {
+  const showAround = useCallback((node: Node, duration = FOCUS_MOVE_MS) => {
     if (node.type === 'vlan') {
       const members = new Set(graph.vlanMembers.get(node.id) ?? [])
       const around = graph.nodes.filter(n => n.id === node.id || (n.type === 'device' && members.has(n.id)))
       fitView({ nodes: around.map(n => ({ id: n.id })), padding: VLAN_FOCUS_PADDING,
-        maxZoom: Math.max(getZoom(), 1.1), duration: FOCUS_MOVE_MS })
+        maxZoom: Math.max(getZoom(), 1.1), duration })
       return
     }
     const hosts = new Set(graph.edges
@@ -427,7 +429,7 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     const around = graph.nodes.filter(n => n.type === 'device'
       && (n.id === node.id || (adjacency.get(node.id)?.has(n.id) && !hosts.has(n.id))))
     fitView({ nodes: around.map(n => ({ id: n.id })), padding: FOCUS_PADDING,
-      maxZoom: Math.max(getZoom(), 1.1), duration: FOCUS_MOVE_MS })
+      maxZoom: Math.max(getZoom(), 1.1), duration })
   }, [fitView, getZoom, graph, adjacency])
 
   // そのカードに近づき、凡例とプロパティの枠のあいだの真ん中に置く。VLAN の札は、選ぶと札の下に開くカード (サブネット・SVI・VNI) を読めるようにする。
@@ -450,6 +452,33 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
       y: FOCUS_PAD.top + areaH / 2 - (topLeft.y + h / 2) * zoom, zoom }, { duration: FOCUS_MOVE_MS })
   }, [getZoom, store, screenToFlowPosition, setViewport, graph])
 
+  // 選んであるものへ画面を合わせる (URL の ?focus= で開いたとき)。機器と VLAN はカードを押したときと同じ所、
+  // VRF はその機器、線は両端の機器。選んでいなければ false
+  const goToFocus = (): boolean => {
+    if (!focus || focus.kind === 'search') return false
+    if (focus.kind === 'node' || focus.kind === 'vlan') {
+      const n = nodes.find(x => x.id === focus.id)
+      if (n) showAround(n, 0)
+      return !!n
+    }
+    const ids = focus.kind === 'vrf' ? vrfMembers(data, focus.id).devices
+      : (() => { const e = graph.edges.find(x => x.id === focus.id); return e ? [e.source, e.target] : [] })()
+    if (!ids.length) return false
+    fitView({ nodes: ids.map(id => ({ id })), padding: FOCUS_PADDING, maxZoom: FIT_VIEW.maxZoom, duration: 0 })
+    return true
+  }
+  const goToFocusRef = useRef(goToFocus)
+  useEffect(() => { goToFocusRef.current = goToFocus })
+
+  // graph が変わるたびにノード測定完了後に fitView を再実行。検索語があれば (URL の ?q= で開いたときなど)、当たった所へ動かす。
+  // 選んであるものがあれば (URL の ?focus=)、そこへ動かす
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!goToMatchesRef.current(0) && !goToFocusRef.current()) fitView({ ...FIT_VIEW, duration: 0 })
+    }, 50)
+    return () => clearTimeout(timer)
+  }, [graph, fitView])
+
   // 1 回目は選んで周りを見る。選んであるカードをもう一度押すと近づき、さらに押すと周りに戻る。
   // ダブルクリックも 1 回の操作として同じように切り替える (選んでいなければ近づく、近づいていれば周りに戻る)。
   // 選ぶ (パネル・強調) のはすぐ。画面を動かすのは少し待ち、その間に 2 回目が来たら 1 回目の動きを取り消す。
@@ -459,12 +488,12 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
   useEffect(() => () => window.clearTimeout(pendingMove.current), [])
   const handleNodeClick = useCallback((e: React.MouseEvent, node: Node) => {
     window.clearTimeout(pendingMove.current)
-    onSelect({ data: node.data as unknown as CyNodeData })
-    onCanvasClick?.()
     const isVlan = node.type === 'vlan'
+    const f: Focus = isVlan ? { kind: 'vlan', id: node.id } : { kind: 'node', id: node.id }
     // ダブルクリックの 2 回目 (detail はブラウザが数える連続クリックの回数): 1 回目の前に近づいていれば周りに戻り、そうでなければ近づく
     if (e.detail >= 2) {
       const wasClose = beforeClick.current?.id === node.id && beforeClick.current.wasClose
+      onFocus(f)
       setCloseId(wasClose ? null : node.id)
       if (wasClose) showAround(node)
       else showClose(node)
@@ -472,34 +501,22 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
     }
     beforeClick.current = { id: node.id, wasClose: closeId === node.id }
     const already = node.id === (isVlan ? focusVlanId : focusNodeId)
-    if (!already) {
-      setFocusVrf(null)
-      setFocusVlanId(isVlan ? node.id : null)
-      setFocusVniId(null)
-      setFocusNodeId(isVlan ? null : node.id)
-      setFocusLinkId(null)
-    }
+    // 選んである VLAN の札をもう一度押したときは、VNI のタブの選択を保つ
+    if (!already) onFocus(f)
     const close = already && closeId !== node.id
     setCloseId(close ? node.id : null)
     pendingMove.current = window.setTimeout(() => (close ? showClose(node) : showAround(node)), CLICK_SETTLE_MS)
-  }, [onSelect, onCanvasClick, focusVlanId, focusNodeId, closeId, showAround, showClose])
+  }, [onFocus, focusVlanId, focusNodeId, closeId, showAround, showClose])
 
   const handleEdgeClick = useCallback((_e: React.MouseEvent, edge: Edge) => {
-    window.clearTimeout(pendingMove.current)
-    onSelect({ data: edge.data as unknown as CyEdgeData })
-    onCanvasClick?.()
-    setFocusVrf(null)
-    setFocusVlanId(null)
-    setFocusVniId(null)
-    setFocusLinkId(edge.type === 'link' ? edge.id : null)
-    setCloseId(null)
-  }, [onSelect, onCanvasClick])
+    choose({ kind: edge.type === 'link' ? 'link' : 'edge', id: edge.id })
+  }, [choose])
 
   return (
     <FlowCtx.Provider value={ctx}>
     <LinkLabelCtx.Provider value={linkLabels}>
       <ReactFlow
-        nodes={nodes}
+        nodes={shownNodes}
         edges={edges}
         onNodesChange={onNodesChange}
         nodeTypes={nodeTypes}
@@ -516,7 +533,7 @@ function FlowGraphInner({ data, overlays, cp, query, onSelect, onCanvasClick, on
           if (edge.type === 'link' && !(e.target as Element).closest?.('.vlan-rail-chips')) setHoveredLinkId(edge.id)
         }}
         onEdgeMouseLeave={() => setHoveredLinkId(null)}
-        onPaneClick={() => { window.clearTimeout(pendingMove.current); onSelect(null); onCanvasClick?.(); setFocusVlanId(null); setFocusVniId(null); setFocusNodeId(null); setFocusLinkId(null); setFocusVrf(null); setCloseId(null) }}
+        onPaneClick={() => choose(null)}
         nodesConnectable={false}
         elementsSelectable
         defaultEdgeOptions={{ type: 'link' }}

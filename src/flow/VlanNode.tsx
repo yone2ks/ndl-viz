@@ -14,7 +14,7 @@ import type { CyNodeData } from '../types/topology'
 export const VlanNode = memo(function VlanNode({ id, data, selected }: NodeProps) {
   const nd = data as unknown as CyNodeData & { hue?: number; pillW?: number }
   const { overlays, vniByVlan, sviByVlan, hoveredId, setHoveredId, adjacency,
-    query, matchedIds, focusVlanId, focusVniId, setFocusVniId, vniFocusNodes, bundle,
+    query, matchedIds, focusVlanId, focusVniId, selectVni, vniFocusNodes, bundle,
     focusVrf, selectVrf, vrfFocusNodes, vrfFocusVlans, closeId } = useFlowCtx()
   const t = useT()
   const visible = overlays.has('l2')
@@ -66,7 +66,7 @@ export const VlanNode = memo(function VlanNode({ id, data, selected }: NodeProps
                     className={`vni-tab${v.type === 'l3vni' ? ' is-l3' : ''}${active ? ' is-active' : ''}`}
                     onClick={e => {
                       e.stopPropagation()
-                      setFocusVniId(active ? null : v.id)
+                      selectVni(id, active ? null : v.id)
                     }}>
                     {v.type === 'l3vni' ? `L3VNI ${v.vni}` : `VNI ${v.vni}`}
                   </button>

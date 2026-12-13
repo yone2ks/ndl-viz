@@ -537,3 +537,40 @@ body {
   box-shadow: 0 6px 18px rgba(30, 41, 80, 0.15);
   color: #1e293b;
 }
+
+/* ── 今見ているものの札 (検索欄の横。FocusChip) ── */
+.focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  /* 窓が狭いときは名前を省く。札が検索欄やボタンを押しつぶさない */
+  min-width: 0;
+  max-width: 260px;
+  flex: 0 1 auto;
+}
+.focus-chip.is-vrf {
+  border-color: color-mix(in srgb, var(--vrf) 45%, transparent);
+  background: color-mix(in srgb, var(--vrf) 14%, transparent);
+}
+.focus-chip-kind { color: var(--text-muted); white-space: nowrap; }
+.focus-chip-name { font-family: 'SF Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.focus-chip-clear {
+  border: none;
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--text);
+  width: 16px; height: 16px;
+  flex: none;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0;
+}
+.focus-chip-clear:hover { background: rgba(148, 163, 184, 0.4); }
