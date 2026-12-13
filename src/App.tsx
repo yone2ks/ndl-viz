@@ -5,6 +5,8 @@ import PropertiesPanel from './components/PropertiesPanel'
 import FileLoader from './components/FileLoader'
 import SearchBox from './components/SearchBox'
 import Tooltip from './components/Tooltip'
+import FocusChip from './components/FocusChip'
+import { focusFromParam, focusToParam, type Focus } from './flow/focus'
 import ControlPlaneButton, { type CpStats } from './components/ControlPlaneButton'
 import type { CpView } from './flow/session'
 import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData, NodeLag } from './types/topology'
@@ -83,9 +85,20 @@ export default function App() {
   // 検索語は URL の ?q= にも置く (開いた人に同じ絞り込みを渡せる)。最初は URL から読む
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
   const [matchSummary, setMatchSummary] = useState<MatchSummary | null>(null)
-  // 検索の強調（非マッチの減光・マッチへのセンタリング）を効かせるか。キャンバスを押したら外し、
-  // 検索語は残す（検索欄に戻れば同じ語で強調し直せる）
-  const [searchActive, setSearchActive] = useState(true)
+  // 今見ているもの (flow/focus.ts)。機器・VLAN・VRF・リンク・検索のどれか 1 つで、新しく選んだら入れ替える。
+  // URL の ?focus= から読む。なければ、?q= があれば検索で見ている状態で開く
+  const [focus, setFocus] = useState<Focus | null>(() => {
+    const params = new URLSearchParams(location.search)
+    return focusFromParam(params.get('focus')) ?? (params.get('q')?.trim() ? { kind: 'search' } : null)
+  })
+  // 検索の強調（非マッチの減光・マッチへのセンタリング）を効かせるか = 検索で見ているか。
+  // キャンバスで選んだら外れ、検索語は残す（検索欄に戻れば同じ語で強調し直せる）
+  const searchActive = focus?.kind === 'search'
+  // 検索欄に打つと検索で見ている状態にする (それまでの選択を外す)。空にしたら検索をやめる
+  const changeQuery = useCallback((v: string) => {
+    setQuery(v)
+    setFocus(f => (v.trim() ? { kind: 'search' } : f?.kind === 'search' ? null : f))
+  }, [])
   const [lang, setLang] = useState<Lang>(initialLang)
   const t = MESSAGES[lang]
 
@@ -93,14 +106,16 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
 
-  // 検索語を URL に置く。打つたびに履歴を増やさないよう replaceState にする。
-  // ほかのパラメーター (?data= など) は書かれたまま残し、`:` もそのまま置く (cluster:prod を読める形で渡す)
+  // 検索語と今見ているものを URL に置く (開いた人に同じ画面を渡せる)。打つたびに履歴を増やさないよう replaceState にする。
+  // ほかのパラメーター (?data= など) は書かれたまま残し、`:` と `/` もそのまま置く (cluster:prod・vrf:vrf-guest を読める形で渡す)
   useEffect(() => {
-    const rest = location.search.slice(1).split('&').filter(p => p && !p.startsWith('q='))
-    const q = query.trim() ? `q=${encodeURIComponent(query.trim()).replace(/%3A/gi, ':')}` : ''
-    const search = [...rest, q].filter(Boolean).join('&')
+    const enc = (v: string) => encodeURIComponent(v).replace(/%3A/gi, ':').replace(/%2F/gi, '/')
+    const rest = location.search.slice(1).split('&').filter(p => p && !p.startsWith('q=') && !p.startsWith('focus='))
+    const q = query.trim() ? `q=${enc(query.trim())}` : ''
+    const fp = focusToParam(focus)
+    const search = [...rest, q, fp ? `focus=${enc(fp)}` : ''].filter(Boolean).join('&')
     history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`)
-  }, [query])
+  }, [query, focus])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -120,6 +135,7 @@ export default function App() {
     setData(d)
     setFilename(name)
     setSelected(null)
+    setFocus(null)
   }, [])
 
   useEffect(() => {
@@ -131,7 +147,7 @@ export default function App() {
       reader.onload = (ev) => {
         try {
           const d = JSON.parse(ev.target?.result as string) as TopologyData
-          setData(d); setFilename(file.name); setSelected(null)
+          setData(d); setFilename(file.name); setSelected(null); setFocus(null)
         } catch { alert(t.loadFailed) }
       }
       reader.readAsText(file)
@@ -169,7 +185,10 @@ export default function App() {
         {filename && <span className="filename">{filename}</span>}
 
         <SearchBox data={data} query={query} active={searchActive} summary={matchSummary}
-          onChange={setQuery} onActivate={() => setSearchActive(true)} onDeactivate={() => setSearchActive(false)} />
+          onChange={changeQuery}
+          onActivate={() => setFocus(f => (query.trim() ? { kind: 'search' } : f))}
+          onDeactivate={() => setFocus(f => (f?.kind === 'search' ? null : f))} />
+        <FocusChip data={data} focus={focus} onClear={() => setFocus(null)} />
 
         <div className="layer-selector">
           <span className="layer-btn layer-fixed" data-tip={t.tipLayer1}>
@@ -206,8 +225,8 @@ export default function App() {
 
       <div className="main">
         {data ? (
-          <FlowGraph data={data} overlays={overlays} cp={cpView} query={searchActive ? query : ''} onSelect={setSelected}
-            onCanvasClick={() => setSearchActive(false)} onMatchSummary={setMatchSummary} />
+          <FlowGraph data={data} overlays={overlays} cp={cpView} query={searchActive ? query : ''}
+            focus={focus} onFocus={setFocus} onSelect={setSelected} onMatchSummary={setMatchSummary} />
         ) : (
           <div className="graph-container">
             <div className="drop-overlay">

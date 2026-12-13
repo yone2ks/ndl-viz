@@ -43,7 +43,8 @@ export interface FlowCtxValue {
   selectVlan: (id: string | null) => void
   /** VNI タブのクリックによるフォーカス。その VNI が載る VTEP 間にトンネルを描く */
   focusVniId: string | null
-  setFocusVniId: (id: string | null) => void
+  /** VLAN の札の中の VNI のタブを選ぶ (null でタブを外し、VLAN の選択に戻る) */
+  selectVni: (vlanId: string, vni: string | null) => void
   /** VNI のフォーカスで残すノード（VTEP を終端する機器、VLAN とそのポートを持つ機器・端点）。フォーカスなしなら null */
   vniFocusNodes: Set<string> | null
   /** VRF のバッジ / VLAN カードの VRF を押したときのフォーカス */
