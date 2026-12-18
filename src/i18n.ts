@@ -65,6 +65,11 @@ const ja = {
   tipClickClose:     'もう一度押すと近づきます',
   tipClickAround:    'もう一度押すと隣の機器まで戻ります',
   tipClickVlanAround: 'もう一度押すとポートを持つ機器まで戻ります',
+  // プロパティのパネルの層の行
+  layerTag:          { l1: 'L1', l2: 'L2', l3: 'L3', cp: '制御' } as Record<'l1' | 'l2' | 'l3' | 'cp', string>,
+  layerAttached:     (n: number) => `載る IF ${n}`,
+  layerSubifs:       (n: number) => `サブ IF ${n}`,
+  layerTunnels:      (n: number) => `トンネル ${n}`,
 }
 
 export type Messages = typeof ja
@@ -124,6 +129,10 @@ const en: Messages = {
   tipClickClose:     'Click again to zoom in',
   tipClickAround:    'Click again to zoom back out to the neighbors',
   tipClickVlanAround: 'Click again to zoom back out to the devices with ports',
+  layerTag:          { l1: 'L1', l2: 'L2', l3: 'L3', cp: 'CP' },
+  layerAttached:     (n: number) => `${n} attached ${n === 1 ? 'IF' : 'IFs'}`,
+  layerSubifs:       (n: number) => `${n} ${n === 1 ? 'subinterface' : 'subinterfaces'}`,
+  layerTunnels:      (n: number) => `${n} ${n === 1 ? 'tunnel' : 'tunnels'}`,
 }
 
 export const MESSAGES: Record<Lang, Messages> = { ja, en }
