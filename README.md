@@ -11,7 +11,7 @@
 
 **デモ**: https://yone2ks.github.io/ndl-viz/?data=datacenter.json
 
-![Layer 2・3 を重ねて開き、制御プレーンを足して ▾ のメニューを開き、機器を選んで値を見て、もう一度押して近づく](docs/images/demo.gif)
+![Layer 2・3 を重ねて開き、制御プレーンを足して ▾ のメニューを開き、機器を選んで値を見て、パネルの L3 の行を開き、もう一度押して近づく](docs/images/demo.gif)
 
 ## デモ
 
@@ -59,7 +59,7 @@ python -m mlndl export --format cytoscape topology.yaml > public/topology.json
 - IP・ホスト名・VLAN・VRF・サイトで検索できます。IP は L3 IF のほか、VTEP・トンネル・トポロジー外の BGP の相手のアドレスでも引けます。ほかに当たるものがなければ `description` (回線 ID など) も見ます。`cluster:prod` のように `key:value` と書くと、機器の `labels` で引き、当たった機器を全部画面に入れます (障害軸と `cluster` は、そこに `attaches_to` で載る vSwitch・VM なども含めます)。value を空にすると、その key を持つ機器すべてです。検索欄に入ると `labels` のキーと値を候補に出し (↑↓ と Enter でも選べます)、欄の右に当たった数を出します。検索語は URL の `?q=` に残るので、そのまま人に渡せます。表示は日本語と英語を切り替えられます
 - 今見ているもの (機器・VLAN・VNI・VRF・リンク・検索のどれか 1 つ) は、新しく選ぶと入れ替わります。検索欄の横の札に出て、× で外せます。選んだものは URL の `?focus=` に残ります (`?focus=vrf:vrf-guest`、VNI のタブは `?focus=vlan:vlan-100/vni-50001`)。開くとそれを選んだ画面になります。
 
-![機器を選び、LAG・VTEP・L3 IF・BGP のセッションをパネルで見る画面](docs/images/properties.png)
+![機器を選び、パネルで L1・L2・L3・制御プレーンの要約を見て、L3 の行を開いた画面](docs/images/properties.png)
 
 ## 開発
 
