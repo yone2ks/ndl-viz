@@ -14,8 +14,8 @@ import type { CyNodeData } from '../types/topology'
 export const VlanNode = memo(function VlanNode({ id, data, selected }: NodeProps) {
   const nd = data as unknown as CyNodeData & { hue?: number; pillW?: number }
   const { overlays, vniByVlan, sviByVlan, hoveredId, setHoveredId, adjacency,
-    query, matchedIds, focusVlanId, focusVniId, selectVni, vniFocusNodes, bundle,
-    focusVrf, selectVrf, vrfFocusNodes, vrfFocusVlans, closeId } = useFlowCtx()
+    focusVlanId, focusVniId, selectVni, scopeNodes, bundle,
+    focusVrf, selectVrf, litVlans, closeId } = useFlowCtx()
   const t = useT()
   const visible = overlays.has('l2')
   const open = focusVlanId === id
@@ -25,18 +25,15 @@ export const VlanNode = memo(function VlanNode({ id, data, selected }: NodeProps
   const vnis = vniByVlan.get(nd.id) ?? []
   const svis = sviByVlan.get(nd.id) ?? []
   const hue = nd.hue ?? 40
-  const searchActive = query !== ''
-  const dim = searchActive
-    ? !matchedIds.has(id)
-    : bundle
-      ? true
-    : vniFocusNodes ?? vrfFocusNodes
-      ? !(vniFocusNodes ?? vrfFocusNodes)!.has(id)
-      : hoveredId !== null && hoveredId !== id && !adjacency.get(hoveredId)?.has(id)
+  // 絞り込みで残らない札、LAG / Ethernet Segment の組にフォーカス中の札を薄くする。どちらでもなければホバーの隣を残す
+  const dim = scopeNodes && !scopeNodes.has(id) ? true
+    : bundle ? true
+    : scopeNodes ? false
+    : hoveredId !== null && hoveredId !== id && !adjacency.get(hoveredId)?.has(id)
 
   return (
     <div
-      className={`vlan-node${visible ? '' : ' is-hidden'}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}${open ? ' is-open' : ''}${vrfFocusVlans?.has(id) ? ' is-lit' : ''}`}
+      className={`vlan-node${visible ? '' : ' is-hidden'}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}${open ? ' is-open' : ''}${litVlans?.has(id) && !open ? ' is-lit' : ''}`}
       style={{ '--vhue': hue, width: nd.pillW } as React.CSSProperties}
       data-tip={open ? (closeId === id ? t.tipClickVlanAround : t.tipClickClose) : undefined}
       onMouseEnter={() => setHoveredId(id)}

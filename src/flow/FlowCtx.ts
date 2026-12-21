@@ -37,37 +37,34 @@ export interface FlowCtxValue {
   sviByVlan: Map<string, { node: string; label: string; ip: string }[]>
   /** vlan id → 色相（SVI チップ・レールの色対応） */
   vlanHue: Map<string, number>
-  /** VLAN の札 / チップのクリックによる永続フォーカス */
+  /** 検索欄の vlan: の語の VLAN (札を開く)。なければ null */
   focusVlanId: string | null
-  /** VLAN を選ぶ (null で外す)。VLAN の札を押したときと同じものを選び、ほかの選択を外してパネルに VLAN を出す。画面は動かさない */
+  /** VLAN で絞る (null で外す)。パネルに VLAN を出す。画面は動かさない */
   selectVlan: (id: string | null) => void
-  /** VNI タブのクリックによるフォーカス。その VNI が載る VTEP 間にトンネルを描く */
+  /** 検索欄の vni: の語の VNI (VLAN の札の中のタブ)。その VNI が載る VTEP 間にトンネルを描く */
   focusVniId: string | null
-  /** VLAN の札の中の VNI のタブを選ぶ (null でタブを外し、VLAN の選択に戻る) */
+  /** VLAN の札の中の VNI のタブを選ぶ (null でタブを外す) */
   selectVni: (vlanId: string, vni: string | null) => void
-  /** VNI のフォーカスで残すノード（VTEP を終端する機器、VLAN とそのポートを持つ機器・端点）。フォーカスなしなら null */
-  vniFocusNodes: Set<string> | null
-  /** VRF のバッジ / VLAN カードの VRF を押したときのフォーカス */
+  /** 検索欄の vrf: の語の VRF */
   focusVrf: string | null
-  /** VRF を選ぶ (null で外す)。その VRF の機器・VLAN を残し、パネルに VRF の中身を出す */
+  /** VRF で絞る (null で外す)。パネルに VRF の中身を出す */
   selectVrf: (vrf: string | null) => void
-  /** VRF のフォーカスで残すノード（その VRF の機器と VLAN、VLAN のポートを持つ機器・端点）。フォーカスなしなら null */
-  vrfFocusNodes: Set<string> | null
-  /**
-   * VRF のフォーカスで残す線: その VRF の L3 IF が載る線 (L1 IF・LAG・サブ IF の載る先の id で突き合わせる) と、
-   * その VRF の VLAN が通る線。フォーカスなしなら null
-   */
-  vrfFocusLinks: Set<string> | null
-  /**
-   * VRF のフォーカスで、選んだ VLAN と同じ見え方にする VLAN (SVI がその VRF にある VLAN)。
-   * 線の VLAN を実線で光らせ、チップ・札・SVI・端点を選んだ VLAN と同じに出す。フォーカスなしなら null
-   */
-  vrfFocusVlans: Set<string> | null
-  /** 選んだ VRF の L3VNI。VRF のフォーカス中はそのトンネルを描き、VTEP のバッジを光らせる。なければ null */
+  /** 選んだ VRF の L3VNI。そのトンネルを描き、VTEP のバッジを光らせる。なければ null */
   vrfL3vni: CyNodeData | null
-  /** 検索クエリ（IP/ホスト名/VLAN/VRF）。空なら検索なし */
+  /**
+   * 絞り込み (検索欄の文字列) で残すノード・線の id。vrf: / vlan: / vni: の語と検索語の、それぞれで残すものの共通部分。
+   * 絞っていなければ null
+   */
+  scopeNodes: Set<string> | null
+  scopeLinks: Set<string> | null
+  /**
+   * 選んだ VLAN と同じ見え方にする VLAN (vlan: の語の VLAN、VRF の VLAN、VNI に載る VLAN)。
+   * 線の VLAN を実線で光らせ、チップ・札・SVI・端点を出す。なければ null
+   */
+  litVlans: Set<string> | null
+  /** 検索語 (vrf: などの語を除いた残りを空白でつないだもの。1 語ずつ引く)。空なら検索語なし */
   query: string
-  /** クエリにマッチしたノード/VLAN/エッジの id 集合 */
+  /** 検索語に当たったノード / VLAN / エッジの id (ほかの語でも絞っていれば、その中に残るものだけ) */
   matchedIds: Set<string>
   /** フォーカス中のリンク (ホバーか選択) が入る LAG / Ethernet Segment の組。なければ null */
   bundle: LinkBundle | null
