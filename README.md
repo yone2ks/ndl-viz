@@ -11,7 +11,7 @@
 
 **デモ**: https://yone2ks.github.io/ndl-viz/?data=datacenter.json
 
-![Layer 2・3 を重ねて開き、制御プレーンを足して ▾ のメニューを開き、機器を選んで値を見て、パネルの L3 の行を開き、もう一度押して近づく](docs/images/demo.gif)
+![Layer 2・3 を重ねて開き、制御プレーンを足して ▾ のメニューを開き、機器を選んで値を見て、パネルの L3 の行を開き、もう一度押して近づき、VRF のバッジを押して検索欄の横に絞り込みの札を足す](docs/images/demo.gif)
 
 ## デモ
 
