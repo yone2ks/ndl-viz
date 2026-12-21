@@ -23,7 +23,8 @@ import { roleStyle, speedScale as speedScaleOf } from './palette'
 import { l3Name } from './l3'
 import { labelValues, frameAxisKeys, frameColor } from './labels'
 import { edgeShown, type CpView } from './session'
-import { vrfMembers, type Focus } from './focus'
+import { vrfMembers, vrfIds, type Selection } from './focus'
+import { joinQuery, parseQuery, resolveTerm, setTerm, type TermKind } from './query'
 import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData, NodeVtep } from '../types/topology'
 import './flow.css'
 
@@ -35,21 +36,30 @@ interface Props {
   overlays: Set<OverlayKey>
   /** 制御プレーンのボタンの ▾ で選んだもの */
   cp: CpView
+  /** 確定した絞り込みの語 (検索欄の横の札。query.ts) */
   query: string
-  /** 今見ているもの (focus.ts)。キャンバスで選ぶと onFocus で入れ替える */
-  focus: Focus | null
-  onFocus: (f: Focus | null) => void
-  /** プロパティのパネルに出すもの。focus から決める */
+  /** 検索欄で打っている途中の語。札にはまだしないが、絞り込みには加える */
+  draft: string
+  /** 押したものから絞り込みを変える (VRF のバッジ・VLAN の札とチップ・VNI のタブ) */
+  onQuery: (q: string) => void
+  /** 押して調べているもの (focus.ts)。絞り込みとは別に持つ */
+  selection: Selection | null
+  onSelection: (s: Selection | null) => void
+  /** プロパティのパネルに出すもの。selection から決める */
   onSelect: (el: { data: CyNodeData | CyEdgeData } | null) => void
-  /** 検索で当たったものの数。検索語がなければ null */
+  /** 絞り込みで残ったものの数。検索欄が空なら null */
   onMatchSummary?: (s: MatchSummary | null) => void
 }
 
 /**
- * 検索で当たったものの数 (検索欄に出す)。devices は検索語で当たった機器、riders は label の検索で
- * 当たった機器に載るので含めた機器、links は検索語で直接当たったリンク (当たった機器につながるだけのリンクは数えない)
+ * 絞り込みで残ったものの数 (検索欄に出す)。devices は検索語で当たった機器 (VRF などで絞ったときは残った機器)、
+ * riders は label の検索で当たった機器に載るので含めた機器、links は検索語で直接当たったリンク
+ * (当たった機器につながるだけのリンクは数えない)
  */
 export interface MatchSummary { devices: number; riders: number; vlans: number; links: number }
+
+/** 1 語の検索語で当たったもの。fitIds があれば、その機器が全部入るように画面を合わせる */
+interface TextMatch { matchedIds: Set<string>; fitIds: Set<string> | null; riders: Set<string>; linkHits: Set<string> }
 
 /**
  * VRF の中身が通る線: その VRF の L3 IF が載る線と、その VRF の VLAN が通る線。
@@ -147,7 +157,7 @@ function labelMatches(data: TopologyData, q: string): { direct: Set<string>; all
   return { direct: hit(own), all: hit(all) }
 }
 
-function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, onMatchSummary }: Props) {
+function FlowGraphInner({ data, overlays, cp, query, draft, onQuery, selection, onSelection, onSelect, onMatchSummary }: Props) {
   const graph = useMemo(() => buildFlow(data), [data])
 
   // ── labels の軸の枠 (サイトの枠のほかに、選んだ軸の値ごとに同じ色の枠で囲む)。並べ方は変えない ──
@@ -169,12 +179,14 @@ function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, o
   // ── 検索マッチ ──
   // 当たる順: (1) labels の key:value (2) 機器・VLAN・リンクの値 (3) サイトの名前 (4) description。
   // 前の段で当たれば後の段は見ない (サイト名や補足の文に同じ語があっても、検索を広げすぎないため)。
-  // fitIds があれば、その機器が全部入るように画面を合わせる。なければ最初に当たった機器を真ん中にする
-  const q = query.trim().toLowerCase()
-  const { matchedIds, fitIds, riders, linkHits } = useMemo(() => {
+  // fitIds があれば、その機器が全部入るように画面を合わせる。なければ最初に当たった機器を真ん中にする。
+  // 検索語は、絞り込みの語 (札と打っている途中の語) から vrf: / vlan: / vni: の語を除いた残り。1 語ずつ引き、語どうしは AND (query.ts)
+  const full = joinQuery(query, draft)
+  const parsed = useMemo(() => parseQuery(full), [full])
+  const q = parsed.texts.join(' ').toLowerCase()
+  const matchText = useCallback((q: string): TextMatch => {
     const ids = new Set<string>()
     const none = new Set<string>()
-    if (!q) return { matchedIds: ids, fitIds: null, riders: none, linkHits: none }
     const matchedNodes = new Set<string>()
     const withEdges = (extra: (ed: CyEdgeData) => boolean) => graph.edges.forEach(e => {
       if (extra(e.data as unknown as CyEdgeData) || matchedNodes.has(e.source) || matchedNodes.has(e.target)) ids.add(e.id)
@@ -225,69 +237,32 @@ function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, o
     })
     withEdges(() => false)
     return { matchedIds: ids, fitIds: fit.size > 0 ? fit : null, riders: none, linkHits }
-  }, [q, graph, data])
-
-  // 検索欄に出す数。機器と VLAN の札は当たったカード、リンクは検索語で直接当たった L1 リンク
-  const summary = useMemo<MatchSummary | null>(() => {
-    if (!q) return null
-    const hitNodes = graph.nodes.filter(n => matchedIds.has(n.id))
-    return {
-      devices: hitNodes.filter(n => n.type === 'device' && !riders.has(n.id)).length,
-      riders: riders.size,
-      vlans: hitNodes.filter(n => n.type === 'vlan').length,
-      // 載せた IF の破線 (アップリンク → vmnic) はケーブルではないので数えない
-      links: graph.edges.filter(e => linkHits.has(e.id) && e.type === 'link' && !(e.data as unknown as CyEdgeData).attached).length,
-    }
-  }, [q, graph, matchedIds, riders, linkHits])
-  useEffect(() => { onMatchSummary?.(summary) }, [summary, onMatchSummary])
-
-  // 当たった所へ画面を動かす。凡例に隠れないよう余白をあける。
-  // 当たったものがなければ false
-  const goToMatches = (duration: number): boolean => {
-    const first = graph.nodes.find(n => matchedIds.has(n.id))
-    if (fitIds) {
-      fitView({ nodes: [...fitIds].map(id => ({ id })), padding: SEARCH_PADDING, maxZoom: FIT_VIEW.maxZoom, duration })
-    } else if (first) {
-      const w = first.measured?.width ?? 184, h = first.measured?.height ?? 92
-      setCenter(first.position.x + w / 2, first.position.y + h / 2, { zoom: Math.max(getZoom(), 1.0), duration })
-    } else {
-      return false
-    }
-    return true
-  }
-  // 図を描き直したとき (URL の ?q= で開いたときなど) にも使うので、最新のものを ref に置く
-  const goToMatchesRef = useRef(goToMatches)
-  useEffect(() => { goToMatchesRef.current = goToMatches })
-
-
-  // クエリ変更時、当たった所へ画面を動かす
-  const [prevQ, setPrevQ] = useState(q)
-  if (q !== prevQ) {
-    setPrevQ(q)
-    if (q) goToMatches(400)
-  }
+  }, [graph, data])
+  // 語ごとの当たり。1 語なら今までどおり (当たった群に画面を合わせる)。2 語以上なら当たりは和で持ち、残すものは語ごとの共通部分 (scope)
+  const perWord = useMemo(() => (q ? q.split(' ').map(matchText) : []), [q, matchText])
+  const { matchedIds, fitIds, riders, linkHits } = useMemo<TextMatch>(() => {
+    if (perWord.length === 1) return perWord[0]
+    const union = (key: 'matchedIds' | 'riders' | 'linkHits') => new Set(perWord.flatMap(m => [...m[key]]))
+    return { matchedIds: union('matchedIds'), fitIds: null, riders: union('riders'), linkHits: union('linkHits') }
+  }, [perWord])
 
   // ノード位置はドラッグ可能にするためローカル state で管理
   const [nodes, setNodes] = useState<Node[]>(graph.nodes)
   const [prevGraph, setPrevGraph] = useState(graph)
-  // 今見ているもの (focus) から、種類ごとの選択を取り出す。選択は 1 つなので、どれか 1 つだけが値を持つ
-  const focusNodeId = focus?.kind === 'node' ? focus.id : null
-  const focusVlanId = focus?.kind === 'vlan' ? focus.id : null
-  // VLAN の札の中のタブで選んだ VNI。その VNI が載る VTEP 間のトンネルを描く
-  const focusVniId = focus?.kind === 'vlan' ? focus.vni ?? null : null
-  const focusVrf = focus?.kind === 'vrf' ? focus.id : null
-  const focusLinkId = focus?.kind === 'link' ? focus.id : null
-  // 選んだカードをもう一度押して近づいたとき、そのカードの id。もう一度押すと周りを見る画面に戻る (画面の動きなので focus とは別に持つ)
+  // 選んだもの (selection) のうち機器とリンク。機器は制御プレーンの「選んだ機器だけ」と、絞っていないときの隣の強調に使う
+  const focusNodeId = selection?.kind === 'node' ? selection.id : null
+  const focusLinkId = selection?.kind === 'link' ? selection.id : null
+  // 選んだカードをもう一度押して近づいたとき、そのカードの id。もう一度押すと周りを見る画面に戻る (画面の動きなので selection とは別に持つ)
   const [closeId, setCloseId] = useState<string | null>(null)
   if (graph !== prevGraph) { setPrevGraph(graph); setNodes(graph.nodes); setCloseId(null) }
   // カードを押してから画面を動かすまでのタイマー (handleNodeClick)。ほかの選び方で選んだら取り消す
   const pendingMove = useRef<number | undefined>(undefined)
-  // キャンバスから選ぶ (null で外す)。近づいた状態と、待っている画面の動きは取り消す
-  const choose = useCallback((f: Focus | null) => {
+  // キャンバスから選ぶ (null で外す)。近づいた状態と、待っている画面の動きは取り消す。絞り込みは変えない
+  const choose = useCallback((s: Selection | null) => {
     window.clearTimeout(pendingMove.current)
     setCloseId(null)
-    onFocus(f)
-  }, [onFocus])
+    onSelection(s)
+  }, [onSelection])
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => setNodes(ns => applyNodeChanges(changes, ns)),
     [],
@@ -304,69 +279,206 @@ function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, o
   const hoverVlan = useCallback((vlanId: string | null) => { setHoveredId(vlanId); setHoveredLinkId(null) }, [])
   const bundle = (hoveredLinkId && graph.linkBundles.get(hoveredLinkId))
     || (focusLinkId && graph.linkBundles.get(focusLinkId)) || null
-  const vniFocusNodes = useMemo(() => {
+
+  // ── 絞り込み: 検索欄の vrf: / vlan: / vni: の語 (query.ts) と、残りの検索語 ──
+  // 書いた値を id に直す。語がなければ null、書いてあって当たらなければ '' (何も残さない)
+  const vrfIdSet = useMemo(() => vrfIds(data), [data])
+  const termId = (kind: TermKind, ids: { has(id: string): boolean }): string | null => {
+    const v = parsed.terms[kind]
+    return v === undefined ? null : resolveTerm(kind, v, ids) ?? ''
+  }
+  const vrfTerm = termId('vrf', vrfIdSet)
+  const vlanTerm = termId('vlan', graph.vlanById)
+  const vniTerm = termId('vni', graph.vniById)
+  const structured = vrfTerm !== null || vlanTerm !== null || vniTerm !== null || perWord.length > 1
+  // 光らせる・開くのに使う id (当たらない語は null)
+  const focusVrf = vrfTerm || null
+  const focusVlanId = vlanTerm || null
+  const focusVniId = vniTerm || null
+  // その VLAN を持つ機器: ポートを持つ機器・端点 (札とつながるもの) と、SVI を持つ機器。
+  // 機器の VLAN はポート ∪ SVI (mlndl ADR-0026)。ポートのない leaf に SVI だけ置く構成 (anycast gateway) でも、その leaf を残す
+  const vlanHolders = useCallback((vlanId: string) => [
+    ...(graph.adjacency.get(vlanId) ?? []),
+    ...(graph.sviByVlan.get(vlanId) ?? []).map(s => s.node),
+  ], [graph])
+  // その VLAN が通る線
+  const linksWithVlans = useCallback((vlans: Set<string>) => new Set(graph.edges
+    .filter(e => (graph.vlanOnLink.get(e.id) ?? []).some(r => vlans.has(r.vlanId))).map(e => e.id)), [graph])
+  // VNI に載る VLAN。L2VNI は vlans をすべて (機器によって番号の違う VLAN も同じ VNI に載る。mlndl ADR-0026)。
+  // L3VNI は VRF に紐づくので、その VRF の VLAN をすべて
+  const vniVlans = useMemo(() => {
     const vni = focusVniId ? graph.vniById.get(focusVniId) : undefined
     if (!vni) return null
-    // VNI は VLAN カードから選ぶので、VLAN とそのポートを持つ機器・端点（ホスト）も残す。
-    // L2VNI は載る VLAN (vlans) をすべて残す。機器によって番号の違う VLAN も同じ VNI に載る (mlndl ADR-0026)。
-    // L3VNI は VRF に紐づくので、選んだ VLAN だけでなくその VRF の VLAN をすべて残す
-    const vlans = vni.type === 'l3vni'
+    return vni.type === 'l3vni'
       ? graph.nodes.filter(n => n.type === 'vlan' && (n.data as unknown as CyNodeData).vrf_name === vni.vrf).map(n => n.id)
       : vni.vlans ?? []
-    return new Set([
-      ...((vni.vteps ?? []) as string[]).flatMap(v => graph.vtepNodes.get(v) ?? []),
-      ...vlans,
-      ...vlans.flatMap(v => [...(graph.adjacency.get(v) ?? [])]),
-    ])
   }, [focusVniId, graph])
-  // VRF のフォーカスで残すノード: その VRF の機器と VLAN、VLAN のポートを持つ機器・端点 (L3VNI のフォーカスと同じ)
-  const vrfFocusNodes = useMemo(() => {
+  // VNI で残すもの: VTEP を終端する機器、VNI に載る VLAN とそのポートを持つ機器・端点 (ホスト)、その VLAN が通る線
+  const vniScope = useMemo(() => {
+    const vni = focusVniId ? graph.vniById.get(focusVniId) : undefined
+    if (!vni || !vniVlans) return null
+    return {
+      nodes: new Set([
+        ...((vni.vteps ?? []) as string[]).flatMap(v => graph.vtepNodes.get(v) ?? []),
+        ...vniVlans,
+        ...vniVlans.flatMap(vlanHolders),
+      ]),
+      links: linksWithVlans(new Set(vniVlans)),
+    }
+  }, [focusVniId, vniVlans, graph, linksWithVlans, vlanHolders])
+  // VRF で残すもの: その VRF の機器と VLAN、VLAN のポートを持つ機器、ゲートウェイの先の端点 (focus.ts の vrfMembers)。
+  // 線は、その VRF の IF が載る線とその VRF の VLAN が通る線だけ (両端の機器が VRF にあっても、ピアリンク等は残さない)
+  const vrfScope = useMemo(() => {
     if (!focusVrf) return null
-    const { vlans, devices } = vrfMembers(data, focusVrf)
-    return new Set([...devices, ...vlans, ...vlans.flatMap(v => [...(graph.adjacency.get(v) ?? [])])])
-  }, [focusVrf, graph, data])
-  // VRF のフォーカスで残す線。両端の機器が VRF にあっても、その VRF の IF が載らない線 (ピアリンク等) は残さない
-  const vrfFocusLinks = useMemo(() => (focusVrf ? vrfLinks(data, focusVrf, graph) : null), [focusVrf, graph, data])
-  // VRF の VLAN は、選んだ VLAN と同じ見え方にする
-  const vrfFocusVlans = useMemo(() => (focusVrf ? new Set(vrfMembers(data, focusVrf).vlans) : null), [focusVrf, data])
-  // 選んだ VRF の L3VNI (VRF と L3VNI は 1 対 1。validator が双方向で照合する)。トンネルを描き、VTEP のバッジを光らせる
+    const m = vrfMembers(data, focusVrf)
+    return {
+      ...m,
+      nodes: new Set([...m.devices, ...m.endpoints, ...m.vlans, ...m.vlans.flatMap(vlanHolders)]),
+      links: vrfLinks(data, focusVrf, graph),
+    }
+  }, [focusVrf, data, graph, vlanHolders])
+  // VLAN で残すもの: 札と、ポートか SVI を持つ機器・端点、その VLAN が通る線
+  const vlanScope = useMemo(() => (focusVlanId
+    ? { nodes: new Set([focusVlanId, ...vlanHolders(focusVlanId)]), links: linksWithVlans(new Set([focusVlanId])) }
+    : null), [focusVlanId, linksWithVlans, vlanHolders])
+  // 語ごとに残すものの共通部分 (AND)。どの語もなければ null (絞っていない)。
+  // VNI のタブは VLAN を VNI の範囲 (ほかの VTEP まで) に広げるので、VNI の語があれば VLAN の語では絞らない
+  const scope = useMemo(() => {
+    const none = { nodes: new Set<string>(), links: new Set<string>() }
+    const parts: { nodes: Set<string>; links: Set<string> }[] = []
+    if (vrfTerm !== null) parts.push(vrfScope ?? none)
+    if (vniTerm !== null) parts.push(vniScope ?? none)
+    else if (vlanTerm !== null) parts.push(vlanScope ?? none)
+    // 検索語: 当たった機器・VLAN と、当たったリンク・当たった機器につながる線 (matchedIds に一緒に入っている)
+    perWord.forEach(m => parts.push({ nodes: m.matchedIds, links: m.matchedIds }))
+    if (!parts.length) return null
+    const [first, ...rest] = parts
+    const both = (key: 'nodes' | 'links') => new Set([...first[key]].filter(id => rest.every(p => p[key].has(id))))
+    const nodes = both('nodes')
+    // vlan: の語の札は、ほかの語に当たらなくても残す (開いた札が薄くならないように)
+    if (focusVlanId) nodes.add(focusVlanId)
+    return { nodes, links: both('links') }
+  }, [vrfTerm, vniTerm, vlanTerm, vrfScope, vniScope, vlanScope, perWord, focusVlanId])
+  // 検索語で当たったもの (金の枠・IF の強調)。ほかの語でも絞っていれば、その中に残るものだけ
+  const hitIds = useMemo(() => (scope && q
+    ? new Set([...matchedIds].filter(id => scope.nodes.has(id) || scope.links.has(id))) : matchedIds),
+  [scope, q, matchedIds])
+  // 選んだ VLAN と同じ見え方にする VLAN: VLAN の語、VRF の VLAN、VNI に載る VLAN
+  const litVlans = useMemo(() => {
+    const s = new Set<string>([...(focusVlanId ? [focusVlanId] : []), ...(vrfScope?.vlans ?? []), ...(vniVlans ?? [])])
+    return s.size ? s : null
+  }, [focusVlanId, vrfScope, vniVlans])
+  // VRF の L3VNI (VRF と L3VNI は 1 対 1。validator が双方向で照合する)。トンネルを描き、VTEP のバッジを光らせる
   const vrfL3vni = useMemo(() => (focusVrf
     ? [...graph.vniById.values()].find(v => v.type === 'l3vni' && v.vrf === focusVrf) ?? null : null),
   [focusVrf, graph])
-  // VRF を選ぶ (null で外す)。パネルにはその VRF の中身を出す
-  const selectVrf = useCallback((vrf: string | null) => choose(vrf ? { kind: 'vrf', id: vrf } : null), [choose])
-  // VLAN を選ぶ (null で外す)。線や機器のカードの VLAN のチップから呼ぶ。VLAN の札を押したときと同じものを選び、
-  // ほかの選択 (機器・リンク・VRF・VNI) を外してパネルに VLAN を出す。画面は動かさない (チップは近づいて見ているときに押すので)
-  const selectVlan = useCallback((vlanId: string | null) => choose(vlanId ? { kind: 'vlan', id: vlanId } : null), [choose])
-  // VLAN の札の中の VNI のタブ (null でタブを外し、VLAN の選択に戻る)。札は開いたまま、近づいた状態も保つ
-  const selectVni = useCallback((vlanId: string, vni: string | null) =>
-    onFocus(vni ? { kind: 'vlan', id: vlanId, vni } : { kind: 'vlan', id: vlanId }), [onFocus])
 
-  // プロパティのパネルに出すもの。focus から決める (URL の ?focus= で開いたときも同じ)。データにないものを指していれば外す
+  // 検索欄に出す数。検索語だけなら当たったカードと、検索語で直接当たった L1 リンク。
+  // VRF などで絞っていれば、残った機器と VLAN の札 (と、その中で検索語に当たったリンク)
+  const summary = useMemo<MatchSummary | null>(() => {
+    if (!full) return null
+    // 載せた IF の破線 (アップリンク → vmnic) はケーブルではないので数えない
+    const cable = (e: Edge) => e.type === 'link' && !(e.data as unknown as CyEdgeData).attached
+    if (!structured) {
+      const hitNodes = graph.nodes.filter(n => matchedIds.has(n.id))
+      return {
+        devices: hitNodes.filter(n => n.type === 'device' && !riders.has(n.id)).length,
+        riders: riders.size,
+        vlans: hitNodes.filter(n => n.type === 'vlan').length,
+        links: graph.edges.filter(e => linkHits.has(e.id) && cable(e)).length,
+      }
+    }
+    const kept = graph.nodes.filter(n => scope?.nodes.has(n.id))
+    return {
+      devices: kept.filter(n => n.type === 'device').length,
+      riders: 0,
+      vlans: kept.filter(n => n.type === 'vlan').length,
+      links: graph.edges.filter(e => linkHits.has(e.id) && scope?.links.has(e.id) && cable(e)).length,
+    }
+  }, [full, structured, graph, matchedIds, riders, linkHits, scope])
+  useEffect(() => { onMatchSummary?.(summary) }, [summary, onMatchSummary])
+
+  // 絞り込みで残った所へ画面を動かす。凡例に隠れないよう余白をあける (パネルが開いていれば、その分も)。
+  // 検索語だけなら当たった群が入るように (fitIds)、なければ最初に当たった機器を真ん中に。残ったものがなければ false
+  const goToMatches = (duration: number): boolean => {
+    if (structured) {
+      const ids = graph.nodes.filter(n => scope?.nodes.has(n.id)).map(n => ({ id: n.id }))
+      if (!ids.length) return false
+      fitView({ nodes: ids, padding: selection ? FOCUS_PADDING : SEARCH_PADDING, maxZoom: FIT_VIEW.maxZoom, duration })
+      return true
+    }
+    const first = graph.nodes.find(n => matchedIds.has(n.id))
+    if (fitIds) {
+      fitView({ nodes: [...fitIds].map(id => ({ id })), padding: SEARCH_PADDING, maxZoom: FIT_VIEW.maxZoom, duration })
+    } else if (first) {
+      const w = first.measured?.width ?? 184, h = first.measured?.height ?? 92
+      setCenter(first.position.x + w / 2, first.position.y + h / 2, { zoom: Math.max(getZoom(), 1.0), duration })
+    } else {
+      return false
+    }
+    return true
+  }
+  // 図を描き直したとき (URL の ?q= で開いたときなど) にも使うので、最新のものを ref に置く
+  const goToMatchesRef = useRef(goToMatches)
+  useEffect(() => { goToMatchesRef.current = goToMatches })
+
+  // 絞り込みの語が変わったら (打っている途中の語も)、残った所へ画面を動かす。押して絞り込みを変えたときは、押した側が動かす (skipMove)
+  const skipMove = useRef(false)
+  const prevQuery = useRef(full)
+  useEffect(() => {
+    if (prevQuery.current === full) return
+    prevQuery.current = full
+    if (skipMove.current) { skipMove.current = false; return }
+    if (full) goToMatchesRef.current(400)
+  }, [full])
+  // 押して検索欄の文字列を変える。move が false なら画面を動かさない (押した所を見ているので)
+  const changeQuery = useCallback((next: string, move: boolean) => {
+    if (next === query) return
+    skipMove.current = !move
+    onQuery(next)
+  }, [query, onQuery])
+
+  // VRF のバッジ: その VRF で絞り、パネルに VRF の中身を出す。画面は VRF 全体が入るように引く。もう一度押すと外す
+  const selectVrf = useCallback((vrf: string | null) => {
+    changeQuery(setTerm(query, 'vrf', vrf), !!vrf)
+    if (vrf) choose({ kind: 'vrf', id: vrf })
+    else if (selection?.kind === 'vrf') choose(null)
+  }, [changeQuery, query, choose, selection])
+  // VLAN のチップ (線・機器のカード): その VLAN で絞り、パネルに VLAN を出す。画面は動かさない (チップは近づいて見ているときに押すので)。
+  // もう一度押すと外す。VNI のタブはその VLAN の札の中のものなので、VLAN を替えたり外したりしたら一緒に外す
+  const selectVlan = useCallback((vlanId: string | null) => {
+    changeQuery(setTerm(setTerm(query, 'vni', null), 'vlan', vlanId), false)
+    if (vlanId) choose({ kind: 'vlan', id: vlanId })
+    else if (selection?.kind === 'vlan') choose(null)
+  }, [changeQuery, query, choose, selection])
+  // VLAN の札の中の VNI のタブ (null でタブを外す)。札は開いたまま、近づいた状態も保つ
+  const selectVni = useCallback((_vlanId: string, vni: string | null) =>
+    changeQuery(setTerm(query, 'vni', vni), false), [changeQuery, query])
+
+  // プロパティのパネルに出すもの。selection から決める (URL の ?sel= で開いたときも同じ)。データにないものを指していれば外す
   const panel = useMemo<{ data: CyNodeData | CyEdgeData } | null | undefined>(() => {
-    if (!focus || focus.kind === 'search') return null
-    if (focus.kind === 'vrf') {
-      const { vlans, devices, l3vnis } = vrfMembers(data, focus.id)
+    if (!selection) return null
+    if (selection.kind === 'vrf') {
+      const { vlans, devices, endpoints, l3vnis } = vrfMembers(data, selection.id)
       if (!devices.length && !vlans.length) return undefined
-      // 空の一覧は出さない (L3VNI のない VRF-lite、SVI のない VRF)
-      const summary = { id: focus.id, type: 'vrf', ...(l3vnis.length && { l3vni: l3vnis }), ...(vlans.length && { vlans }), nodes: devices }
+      // 空の一覧は出さない (L3VNI のない VRF-lite、SVI のない VRF、ゲートウェイの先に端点のない VRF)
+      const summary = { id: selection.id, type: 'vrf', ...(l3vnis.length && { l3vni: l3vnis }), ...(vlans.length && { vlans }),
+        nodes: devices, ...(endpoints.length && { endpoints }) }
       return { data: summary as unknown as CyNodeData }
     }
-    if (focus.kind === 'link' || focus.kind === 'edge') {
-      const e = graph.edges.find(x => x.id === focus.id)
+    if (selection.kind === 'link' || selection.kind === 'edge') {
+      const e = graph.edges.find(x => x.id === selection.id)
       return e ? { data: e.data as unknown as CyEdgeData } : undefined
     }
-    const n = graph.nodes.find(x => x.id === focus.id && x.type === (focus.kind === 'node' ? 'device' : 'vlan'))
-    if (!n) return undefined
-    if (focus.kind === 'vlan' && focus.vni && !graph.vniById.has(focus.vni)) return undefined
-    return { data: n.data as unknown as CyNodeData }
-  }, [focus, graph, data])
+    const n = graph.nodes.find(x => x.id === selection.id && x.type === (selection.kind === 'node' ? 'device' : 'vlan'))
+    return n ? { data: n.data as unknown as CyNodeData } : undefined
+  }, [selection, graph, data])
   useEffect(() => {
-    if (panel === undefined) onFocus(null)
+    if (panel === undefined) onSelection(null)
     else onSelect(panel)
-  }, [panel, onFocus, onSelect])
-  // カードの選んだ印 (React Flow の selected) を focus に合わせる。札の × や検索で選択を外したとき、URL から選んで開いたときも揃う
-  const selectedCard = focus?.kind === 'node' || focus?.kind === 'vlan' ? focus.id : null
+  }, [panel, onSelection, onSelect])
+  // カードの選んだ印 (React Flow の selected) を selection に合わせる。Esc で選択を外したとき、URL から選んで開いたときも揃う
+  const selectedCard = selection?.kind === 'node' || selection?.kind === 'vlan' ? selection.id : null
   const shownNodes = useMemo(() => nodes.map(n => (!!n.selected !== (n.id === selectedCard)
     ? { ...n, selected: n.id === selectedCard } : n)), [nodes, selectedCard])
   // フォーカスで残す隣: L1 の隣と VLAN に、表示中のオーバーレイの線の相手を足す（線だけ残って相手が薄くならないように）
@@ -389,7 +501,7 @@ function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, o
     () => speedScaleOf(graph.edges.map(e => e.data as unknown as CyEdgeData)), [graph])
   const ctx = useMemo<FlowCtxValue>(() => ({
     overlays,
-    hoveredId: hoveredId ?? focusVlanId ?? focusNodeId,
+    hoveredId: hoveredId ?? focusNodeId,
     setHoveredId, hoverVlan,
     adjacency, vniByVlan: graph.vniByVlan,
     vlanEndpoints: graph.vlanEndpoints,
@@ -398,11 +510,12 @@ function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, o
     vlanOnLink: graph.vlanOnLink,
     ifIp: graph.ifIp, sviByVlan: graph.sviByVlan, vlanHue: graph.vlanHue,
     focusVlanId, selectVlan,
-    focusVniId, selectVni, vniFocusNodes,
-    focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
-    query: q, matchedIds, cp, focusNodeId, bundle, closeId, speedScale,
-  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, selectVni, vniFocusNodes, focusVrf, selectVrf, vrfFocusNodes, vrfFocusLinks, vrfFocusVlans, vrfL3vni,
-    graph, adjacency, q, matchedIds, cp, bundle, closeId])
+    focusVniId, selectVni,
+    focusVrf, selectVrf, vrfL3vni,
+    scopeNodes: scope?.nodes ?? null, scopeLinks: scope?.links ?? null, litVlans,
+    query: q, matchedIds: hitIds, cp, focusNodeId, bundle, closeId, speedScale,
+  }), [speedScale, overlays, hoveredId, hoverVlan, focusVlanId, selectVlan, focusNodeId, focusVniId, selectVni, focusVrf, selectVrf, vrfL3vni,
+    scope, litVlans, graph, adjacency, q, hitIds, cp, bundle, closeId])
 
   // L1 リンクの札 (IF 名と速度) を重ならない所に置く。IP を併記するとき (L3 の表示) は IF の札が大きいので、それで測る
   // Layer 2 を重ねたときは、線の真ん中の VLAN のチップも避ける
@@ -452,61 +565,61 @@ function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, o
       y: FOCUS_PAD.top + areaH / 2 - (topLeft.y + h / 2) * zoom, zoom }, { duration: FOCUS_MOVE_MS })
   }, [getZoom, store, screenToFlowPosition, setViewport, graph])
 
-  // 選んであるものへ画面を合わせる (URL の ?focus= で開いたとき)。機器と VLAN はカードを押したときと同じ所、
-  // VRF はその機器、線は両端の機器。選んでいなければ false
-  const goToFocus = (): boolean => {
-    if (!focus || focus.kind === 'search') return false
-    if (focus.kind === 'node' || focus.kind === 'vlan') {
-      const n = nodes.find(x => x.id === focus.id)
+  // 選んであるものへ画面を合わせる (URL の ?sel= で開いたとき)。機器と VLAN はカードを押したときと同じ所、
+  // VRF はその機器と端点、線は両端の機器。選んでいなければ false
+  const goToSelection = (): boolean => {
+    if (!selection) return false
+    if (selection.kind === 'node' || selection.kind === 'vlan') {
+      const n = nodes.find(x => x.id === selection.id)
       if (n) showAround(n, 0)
       return !!n
     }
-    const ids = focus.kind === 'vrf' ? vrfMembers(data, focus.id).devices
-      : (() => { const e = graph.edges.find(x => x.id === focus.id); return e ? [e.source, e.target] : [] })()
+    const ids = selection.kind === 'vrf' ? (({ devices, endpoints }) => [...devices, ...endpoints])(vrfMembers(data, selection.id))
+      : (() => { const e = graph.edges.find(x => x.id === selection.id); return e ? [e.source, e.target] : [] })()
     if (!ids.length) return false
     fitView({ nodes: ids.map(id => ({ id })), padding: FOCUS_PADDING, maxZoom: FIT_VIEW.maxZoom, duration: 0 })
     return true
   }
-  const goToFocusRef = useRef(goToFocus)
-  useEffect(() => { goToFocusRef.current = goToFocus })
+  const goToSelectionRef = useRef(goToSelection)
+  useEffect(() => { goToSelectionRef.current = goToSelection })
 
-  // graph が変わるたびにノード測定完了後に fitView を再実行。検索語があれば (URL の ?q= で開いたときなど)、当たった所へ動かす。
-  // 選んであるものがあれば (URL の ?focus=)、そこへ動かす
+  // graph が変わるたびにノード測定完了後に fitView を再実行。検索欄に文字があれば (URL の ?q= で開いたときなど)、残った所へ動かす。
+  // なければ、選んであるものがあれば (URL の ?sel=)、そこへ動かす
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (!goToMatchesRef.current(0) && !goToFocusRef.current()) fitView({ ...FIT_VIEW, duration: 0 })
+      if (!goToMatchesRef.current(0) && !goToSelectionRef.current()) fitView({ ...FIT_VIEW, duration: 0 })
     }, 50)
     return () => clearTimeout(timer)
   }, [graph, fitView])
 
   // 1 回目は選んで周りを見る。選んであるカードをもう一度押すと近づき、さらに押すと周りに戻る。
-  // ダブルクリックも 1 回の操作として同じように切り替える (選んでいなければ近づく、近づいていれば周りに戻る)。
+  // ダブルクリックは近づくだけ (2 回目では選択も絞り込みも変えない。1 回目のクリックで選ぶ)。
   // 選ぶ (パネル・強調) のはすぐ。画面を動かすのは少し待ち、その間に 2 回目が来たら 1 回目の動きを取り消す。
-  // 待たないと、ダブルクリックの 1 回目と 2 回目で引く動きと寄る動きが続けて走り、画面が揺れる (pendingMove は上で宣言)
+  // 待たないと、ダブルクリックの 1 回目と 2 回目で引く動きと寄る動きが続けて走り、画面が揺れる (pendingMove は上で宣言)。
+  // VLAN の札は、押すとその VLAN で絞る (VLAN は機器の集まりなので、VRF のバッジと同じく絞り込みにする)。機器を押しても絞り込みは変えない
   // 直前の 1 回目のクリックの前に、そのカードに近づいていたか。ダブルクリックの 2 回目で、どちらへ動くかを決める
   const beforeClick = useRef<{ id: string; wasClose: boolean } | null>(null)
   useEffect(() => () => window.clearTimeout(pendingMove.current), [])
   const handleNodeClick = useCallback((e: React.MouseEvent, node: Node) => {
     window.clearTimeout(pendingMove.current)
     const isVlan = node.type === 'vlan'
-    const f: Focus = isVlan ? { kind: 'vlan', id: node.id } : { kind: 'node', id: node.id }
     // ダブルクリックの 2 回目 (detail はブラウザが数える連続クリックの回数): 1 回目の前に近づいていれば周りに戻り、そうでなければ近づく
     if (e.detail >= 2) {
       const wasClose = beforeClick.current?.id === node.id && beforeClick.current.wasClose
-      onFocus(f)
       setCloseId(wasClose ? null : node.id)
       if (wasClose) showAround(node)
       else showClose(node)
       return
     }
     beforeClick.current = { id: node.id, wasClose: closeId === node.id }
-    const already = node.id === (isVlan ? focusVlanId : focusNodeId)
-    // 選んである VLAN の札をもう一度押したときは、VNI のタブの選択を保つ
-    if (!already) onFocus(f)
+    const already = selection?.kind === (isVlan ? 'vlan' : 'node') && selection.id === node.id
+    if (!already) onSelection({ kind: isVlan ? 'vlan' : 'node', id: node.id })
+    // 画面はこのあと札の周りへ動かすので、絞り込みを変えたことでは動かさない
+    if (isVlan && focusVlanId !== node.id) changeQuery(setTerm(setTerm(query, 'vni', null), 'vlan', node.id), false)
     const close = already && closeId !== node.id
     setCloseId(close ? node.id : null)
     pendingMove.current = window.setTimeout(() => (close ? showClose(node) : showAround(node)), CLICK_SETTLE_MS)
-  }, [onFocus, focusVlanId, focusNodeId, closeId, showAround, showClose])
+  }, [onSelection, selection, focusVlanId, changeQuery, query, closeId, showAround, showClose])
 
   const handleEdgeClick = useCallback((_e: React.MouseEvent, edge: Edge) => {
     choose({ kind: edge.type === 'link' ? 'link' : 'edge', id: edge.id })
@@ -533,6 +646,7 @@ function FlowGraphInner({ data, overlays, cp, query, focus, onFocus, onSelect, o
           if (edge.type === 'link' && !(e.target as Element).closest?.('.vlan-rail-chips')) setHoveredLinkId(edge.id)
         }}
         onEdgeMouseLeave={() => setHoveredLinkId(null)}
+        // 背景を押すと選択を外す。絞り込みは残す (外すのは検索欄の × か Esc)
         onPaneClick={() => choose(null)}
         nodesConnectable={false}
         elementsSelectable

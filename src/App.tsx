@@ -5,8 +5,8 @@ import PropertiesPanel from './components/PropertiesPanel'
 import FileLoader from './components/FileLoader'
 import SearchBox from './components/SearchBox'
 import Tooltip from './components/Tooltip'
-import FocusChip from './components/FocusChip'
-import { focusFromParam, focusToParam, type Focus } from './flow/focus'
+import { selectionFromParam, selectionToParam, type Selection } from './flow/focus'
+import { joinQuery, setTerm } from './flow/query'
 import ControlPlaneButton, { type CpStats } from './components/ControlPlaneButton'
 import type { CpView } from './flow/session'
 import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData, NodeLag } from './types/topology'
@@ -40,6 +40,23 @@ function loadCpChoice(): CpChoice {
 
 function saveCpChoice(c: CpChoice): void {
   try { localStorage.setItem(CP_STORAGE_KEY, JSON.stringify(c)) } catch { /* 保存できなくても動く */ }
+}
+
+/**
+ * 開いたときの検索欄の文字列 (?q=) と選択 (?sel=)。前の ?focus= も読み、VRF と VLAN (と VNI のタブ) は
+ * その語の絞り込みに、機器・リンク・線は選択に読み替える
+ */
+function initialView(): { query: string; selection: Selection | null } {
+  const params = new URLSearchParams(location.search)
+  let query = params.get('q') ?? ''
+  const sel = selectionFromParam(params.get('sel'))
+  if (sel) return { query, selection: sel.sel }
+  const old = selectionFromParam(params.get('focus'))
+  if (old && (old.sel.kind === 'vrf' || old.sel.kind === 'vlan')) {
+    query = setTerm(query, old.sel.kind, old.sel.id)
+    if (old.vni) query = setTerm(query, 'vni', old.vni)
+  }
+  return { query, selection: old?.sel ?? null }
 }
 
 /** JSON のセッションの本数 (プロトコルごと、BGP の AF ごと) */
@@ -82,23 +99,13 @@ export default function App() {
   }, [])
   const [selected, setSelected] = useState<{ data: CyNodeData | CyEdgeData } | null>(null)
   const [theme, setTheme] = useState<'dark' | 'light'>('light')
-  // 検索語は URL の ?q= にも置く (開いた人に同じ絞り込みを渡せる)。最初は URL から読む
-  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
+  // 絞り込みの語 (flow/query.ts)。検索欄の横に札で出す。打って確定した語と、VRF のバッジや VLAN の札を押して入る vrf: / vlan: の語。
+  // 打っている途中の語 (draft) と合わせて URL の ?q= に置き (開いた人に同じ絞り込みを渡せる)、最初は URL から読む (全部札にする)
+  const [query, setQuery] = useState(() => initialView().query)
+  const [draft, setDraft] = useState('')
   const [matchSummary, setMatchSummary] = useState<MatchSummary | null>(null)
-  // 今見ているもの (flow/focus.ts)。機器・VLAN・VRF・リンク・検索のどれか 1 つで、新しく選んだら入れ替える。
-  // URL の ?focus= から読む。なければ、?q= があれば検索で見ている状態で開く
-  const [focus, setFocus] = useState<Focus | null>(() => {
-    const params = new URLSearchParams(location.search)
-    return focusFromParam(params.get('focus')) ?? (params.get('q')?.trim() ? { kind: 'search' } : null)
-  })
-  // 検索の強調（非マッチの減光・マッチへのセンタリング）を効かせるか = 検索で見ているか。
-  // キャンバスで選んだら外れ、検索語は残す（検索欄に戻れば同じ語で強調し直せる）
-  const searchActive = focus?.kind === 'search'
-  // 検索欄に打つと検索で見ている状態にする (それまでの選択を外す)。空にしたら検索をやめる
-  const changeQuery = useCallback((v: string) => {
-    setQuery(v)
-    setFocus(f => (v.trim() ? { kind: 'search' } : f?.kind === 'search' ? null : f))
-  }, [])
+  // 押して調べているもの (flow/focus.ts)。パネルに出す。絞り込みとは別に持ち、URL の ?sel= に置く
+  const [selection, setSelection] = useState<Selection | null>(() => initialView().selection)
   const [lang, setLang] = useState<Lang>(initialLang)
   const t = MESSAGES[lang]
 
@@ -106,16 +113,30 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
 
-  // 検索語と今見ているものを URL に置く (開いた人に同じ画面を渡せる)。打つたびに履歴を増やさないよう replaceState にする。
-  // ほかのパラメーター (?data= など) は書かれたまま残し、`:` と `/` もそのまま置く (cluster:prod・vrf:vrf-guest を読める形で渡す)
+  // 検索欄の文字列と選んだものを URL に置く (開いた人に同じ画面を渡せる)。打つたびに履歴を増やさないよう replaceState にする。
+  // ほかのパラメーター (?data= など) は書かれたまま残し、`:` と `/` もそのまま置く (cluster:prod・vrf:guest を読める形で渡す)。
+  // 前の ?focus= は読み替えたので消す
   useEffect(() => {
     const enc = (v: string) => encodeURIComponent(v).replace(/%3A/gi, ':').replace(/%2F/gi, '/')
-    const rest = location.search.slice(1).split('&').filter(p => p && !p.startsWith('q=') && !p.startsWith('focus='))
-    const q = query.trim() ? `q=${enc(query.trim())}` : ''
-    const fp = focusToParam(focus)
-    const search = [...rest, q, fp ? `focus=${enc(fp)}` : ''].filter(Boolean).join('&')
+    const rest = location.search.slice(1).split('&')
+      .filter(p => p && !p.startsWith('q=') && !p.startsWith('sel=') && !p.startsWith('focus='))
+    const all = joinQuery(query, draft)
+    const q = all ? `q=${enc(all).replace(/%20/g, '+')}` : ''
+    const sp = selectionToParam(selection)
+    const search = [...rest, q, sp ? `sel=${enc(sp)}` : ''].filter(Boolean).join('&')
     history.replaceState(history.state, '', `${location.pathname}${search ? `?${search}` : ''}${location.hash}`)
-  }, [query, focus])
+  }, [query, draft, selection])
+
+  // Esc: 選んだものを外し、選んでいなければ絞り込み (札と打っている途中の語) を外す。入力欄の中の Esc は検索欄が扱う
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (e.target as Element | null)?.closest?.('input, textarea')) return
+      if (selection) setSelection(null)
+      else if (query || draft) { setQuery(''); setDraft('') }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selection, query, draft])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -135,7 +156,7 @@ export default function App() {
     setData(d)
     setFilename(name)
     setSelected(null)
-    setFocus(null)
+    setSelection(null)
   }, [])
 
   useEffect(() => {
@@ -147,7 +168,7 @@ export default function App() {
       reader.onload = (ev) => {
         try {
           const d = JSON.parse(ev.target?.result as string) as TopologyData
-          setData(d); setFilename(file.name); setSelected(null); setFocus(null)
+          setData(d); setFilename(file.name); setSelected(null); setSelection(null)
         } catch { alert(t.loadFailed) }
       }
       reader.readAsText(file)
@@ -184,11 +205,7 @@ export default function App() {
         <h1 className="brand">ndl-viz</h1>
         {filename && <span className="filename">{filename}</span>}
 
-        <SearchBox data={data} query={query} active={searchActive} summary={matchSummary}
-          onChange={changeQuery}
-          onActivate={() => setFocus(f => (query.trim() ? { kind: 'search' } : f))}
-          onDeactivate={() => setFocus(f => (f?.kind === 'search' ? null : f))} />
-        <FocusChip data={data} focus={focus} onClear={() => setFocus(null)} />
+        <SearchBox data={data} query={query} draft={draft} summary={matchSummary} onQuery={setQuery} onDraft={setDraft} />
 
         <div className="layer-selector">
           <span className="layer-btn layer-fixed" data-tip={t.tipLayer1}>
@@ -225,8 +242,8 @@ export default function App() {
 
       <div className="main">
         {data ? (
-          <FlowGraph data={data} overlays={overlays} cp={cpView} query={searchActive ? query : ''}
-            focus={focus} onFocus={setFocus} onSelect={setSelected} onMatchSummary={setMatchSummary} />
+          <FlowGraph data={data} overlays={overlays} cp={cpView} query={query} draft={draft} onQuery={setQuery}
+            selection={selection} onSelection={setSelection} onSelect={setSelected} onMatchSummary={setMatchSummary} />
         ) : (
           <div className="graph-container">
             <div className="drop-overlay">

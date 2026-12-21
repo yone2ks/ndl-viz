@@ -120,21 +120,38 @@ body {
 .theme-btn:hover { background: var(--btn-hover); color: var(--text); }
 
 /* ── 検索ボックス ── */
+/* 検索欄と、その横の絞り込みの札。札は絞っているときだけ出る。窓が狭ければ検索欄が 160px まで縮み、それでも入らない札は「+N」にまとめる */
+.search-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 16px;
+  /* ヘッダーの空きを取る (中の検索欄と札は、それぞれの幅まで。残りは空ける) */
+  flex: 1 1 0;
+  min-width: 120px;
+}
 .search-box {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: 16px;
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.25);
   background: rgba(148, 163, 184, 0.06);
   transition: border-color 0.15s, box-shadow 0.15s;
   /* 窓が狭いときは検索欄が縮む（ほかのボタンを押しつぶさない）。120px より狭くはしない */
-  flex: 1 1 120px;
+  flex: 0 1 300px;
   min-width: 120px;
-  max-width: 300px;
+  /* 当たった数の出し方を、窓ではなく検索欄そのものの幅で変える (下の @container) */
+  container-type: inline-size;
+  container-name: search;
 }
+/* 絞っている間 (札か打っている途中の語がある間) は枠に色を付ける。絞っていることに気づけるように */
+.search-box.is-filtering {
+  border-color: rgba(251, 191, 36, 0.75);
+  background: rgba(251, 191, 36, 0.08);
+}
+.search-box.is-filtering:focus-within { box-shadow: 0 0 12px rgba(251, 191, 36, 0.22); }
 .search-box:focus-within {
   border-color: rgba(124, 140, 248, 0.6);
   box-shadow: 0 0 12px rgba(124, 140, 248, 0.2);
@@ -146,12 +163,12 @@ body {
   color: var(--text);
   font-size: 12.5px;
   width: 100%;
-  min-width: 0;
+  /* 打った文字がいつも 8 文字ほどは見えるように。当たった数はこれより先に縮める (下の @container) */
+  min-width: 8ch;
+  flex: 1 1 auto;
   outline: none;
   font-family: 'SF Mono', monospace;
 }
-/* 検索語は残っているが強調を外している状態（キャンバスを押した後）*/
-.search-box input.is-inactive { color: var(--text-muted); }
 .search-box input::placeholder { color: var(--text-dim); font-family: -apple-system, sans-serif; }
 .search-clear {
   border: none;
@@ -172,6 +189,69 @@ body {
   font-size: 11px; color: var(--text-muted); font-family: 'SF Mono', monospace;
 }
 .search-count.is-none { color: #f87171; }
+/* 欄が狭いときは合計だけ、さらに狭いときは数を隠す (内訳はツールチップ) */
+.search-count-short { display: none; }
+@container search (max-width: 240px) {
+  .search-count-full { display: none; }
+  .search-count-short { display: inline; }
+}
+@container search (max-width: 170px) {
+  .search-count { display: none; }
+}
+/* 絞り込みの札 */
+.search-area.has-chips .search-box { min-width: 160px; }
+.filter-chips {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* 幅は札の幅の合計 (SearchBox が置く)。札があるときは、検索欄が 160px まで縮んでから札を「+N」にまとめる */
+  flex: 0 0 auto;
+  max-width: calc(100% - 168px);
+  min-width: 40px;     /* 「+N」だけは見えるように */
+  overflow: hidden;
+}
+.filter-chips-measure {
+  position: absolute; visibility: hidden; pointer-events: none;
+  display: flex; gap: 4px; left: 0; top: 0;
+}
+.filter-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--text);
+  font-size: 11.5px;
+  font-family: 'SF Mono', monospace;
+  white-space: nowrap;
+  line-height: 16px;
+}
+.filter-chip-key { color: var(--text-muted); }
+.filter-chip-remove {
+  margin-left: 3px;
+  border: none; background: transparent; color: var(--text-muted);
+  width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 12px; line-height: 1; cursor: pointer;
+}
+.filter-chip-remove:hover { background: rgba(148, 163, 184, 0.3); color: var(--text); }
+.filter-more { position: relative; flex-shrink: 0; }
+.filter-more-btn { padding: 2px 8px; cursor: pointer; }
+.filter-more-menu {
+  position: fixed;   /* 札の並びは overflow: hidden なので、その外に出す */
+  margin-top: 6px; z-index: 30;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 6px; border-radius: 12px;
+  background: rgba(15, 21, 38, 0.98); border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+[data-theme="light"] .filter-chip { border-color: rgba(217, 119, 6, 0.55); background: rgba(251, 191, 36, 0.14); }
+[data-theme="light"] .filter-more-menu { background: rgba(255, 255, 255, 0.98); border-color: rgba(100, 116, 139, 0.25); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); }
+
 /* labels のキーと値の候補 */
 .search-box { position: relative; }
 .search-suggest {
@@ -189,6 +269,7 @@ body {
 .search-suggest-note { margin-left: auto; flex-shrink: 0; font-size: 11px; color: var(--text-muted); }
 [data-theme="light"] .search-suggest { background: rgba(255, 255, 255, 0.98); border-color: rgba(100, 116, 139, 0.25); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); }
 [data-theme="light"] .search-count.is-none { color: #dc2626; }
+[data-theme="light"] .search-box.is-filtering { border-color: #d97706; background: rgba(251, 191, 36, 0.12); }
 
 /* ── Layer Selector (v2 chips) ── */
 .layer-selector {
@@ -277,16 +358,21 @@ body {
 .cp-seg button.is-on { background: rgba(251, 146, 60, 0.18); color: var(--text); }
 .cp-hint, .cp-empty { margin-top: 6px; font-size: 11px; color: var(--text-muted); }
 [data-theme="light"] .cp-menu { background: rgba(255, 255, 255, 0.98); border-color: rgba(100, 116, 139, 0.25); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); }
-/* 窓が狭いとき: まずボタンの名前から出しているプロトコルを外し、さらに狭ければボタンの列を 2 段目に下ろす */
+/* 窓が狭いとき: まずボタンの名前から出しているプロトコルを外し、さらに狭ければボタンの列を 2 段目に下ろす
+   (検索欄の横の絞り込みの札に場所を残すため、1100px で下ろす) */
 @media (max-width: 1180px) {
   .cp-detail { display: none; }
 }
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   .header { flex-wrap: wrap; row-gap: 8px; }
   .layer-selector { order: 1; flex-basis: 100%; margin-left: 0; }
   .header > .theme-btn:not(.lang-btn) { margin-left: auto; }
 }
 [data-theme="light"] .cp-seg button.is-on { background: rgba(251, 146, 60, 0.16); color: #9a3412; }
+/* 電話ほどの幅: 検索欄と札を 1 段にする (1 段目の残りでは、打った文字と札が入らない) */
+@media (max-width: 600px) {
+  .search-area { order: 1; flex-basis: 100%; margin-left: 0; }
+}
 
 /* ── File Loader ── */
 .file-loader { flex-shrink: 0; }
@@ -601,39 +687,3 @@ body {
   color: #1e293b;
 }
 
-/* ── 今見ているものの札 (検索欄の横。FocusChip) ── */
-.focus-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 8px;
-  padding: 3px 4px 3px 10px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--text);
-  font-size: 12px;
-  /* 窓が狭いときは名前を省く。札が検索欄やボタンを押しつぶさない */
-  min-width: 0;
-  max-width: 260px;
-  flex: 0 1 auto;
-}
-.focus-chip.is-vrf {
-  border-color: color-mix(in srgb, var(--vrf) 45%, transparent);
-  background: color-mix(in srgb, var(--vrf) 14%, transparent);
-}
-.focus-chip-kind { color: var(--text-muted); white-space: nowrap; }
-.focus-chip-name { font-family: 'SF Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.focus-chip-clear {
-  border: none;
-  background: rgba(148, 163, 184, 0.2);
-  color: var(--text);
-  width: 16px; height: 16px;
-  flex: none;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 12px;
-  line-height: 1;
-  padding: 0;
-}
-.focus-chip-clear:hover { background: rgba(148, 163, 184, 0.4); }

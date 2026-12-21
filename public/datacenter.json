@@ -2109,7 +2109,7 @@
         "implementation": "vm",
         "device_type": "fortigate_vm",
         "labels": {
-          "tenant": "tenant-a"
+          "tenant": "a-company"
         },
         "l3_interfaces": [
           {
@@ -2210,7 +2210,7 @@
         "implementation": "vm",
         "device_type": "fortigate_vm",
         "labels": {
-          "tenant": "tenant-a"
+          "tenant": "a-company"
         },
         "l3_interfaces": [
           {
@@ -2311,7 +2311,7 @@
         "implementation": "vm",
         "device_type": "linux",
         "labels": {
-          "tenant": "tenant-a"
+          "tenant": "a-company"
         },
         "l3_interfaces": [
           {
@@ -2336,7 +2336,7 @@
         "implementation": "vm",
         "device_type": "linux",
         "labels": {
-          "tenant": "tenant-a"
+          "tenant": "a-company"
         },
         "l3_interfaces": [
           {
@@ -2361,7 +2361,7 @@
         "implementation": "vm",
         "device_type": "linux",
         "labels": {
-          "tenant": "tenant-b"
+          "tenant": "b-company"
         },
         "l3_interfaces": [
           {
@@ -2386,7 +2386,7 @@
         "implementation": "vm",
         "device_type": "linux",
         "labels": {
-          "tenant": "tenant-b"
+          "tenant": "b-company"
         },
         "l3_interfaces": [
           {
@@ -2412,7 +2412,7 @@
         "device_type": "linux",
         "labels": {
           "rack": "rack-a02",
-          "tenant": "tenant-a"
+          "tenant": "a-company"
         },
         "lags": [
           {
@@ -2451,7 +2451,7 @@
         "device_type": "linux",
         "labels": {
           "rack": "rack-a02",
-          "tenant": "tenant-b"
+          "tenant": "b-company"
         },
         "l3_interfaces": [
           {

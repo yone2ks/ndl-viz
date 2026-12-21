@@ -38,36 +38,31 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
   const lod = useStore(lodSelector)
   const t = useT()
   const { overlays, hoveredId, setHoveredId, hoverVlan, adjacency, ifIp, vlanHue, selectVlan, focusVlanId,
-    query, matchedIds, vniFocusNodes, vlanEndpoints, bundle, focusVrf, selectVrf, vrfFocusNodes,
-    vrfL3vni, focusVniId, vniById, overlayDomainLabel, cp, focusNodeId, closeId, vrfFocusVlans } = useFlowCtx()
+    query, matchedIds, scopeNodes, vlanEndpoints, bundle, focusVrf, selectVrf,
+    vrfL3vni, focusVniId, vniById, overlayDomainLabel, cp, focusNodeId, closeId, litVlans: lit } = useFlowCtx()
 
-  const searchActive = query !== ''
-  const matched = matchedIds.has(id)
-  // 検索中は非マッチを減光（ホバー fog より優先）。非検索時は従来のホバー fog
-  // VNI フォーカス中は、その VNI の VTEP を終端しないノードを減光。VRF のフォーカスも同じ形
-  // LAG / Ethernet Segment の組にフォーカス中は、組のリンクの端の機器だけを残す
-  const dim = searchActive
-    ? !matched
-    : bundle
-      ? !bundle.nodes.has(id)
-    : vniFocusNodes ?? vrfFocusNodes
-      ? !(vniFocusNodes ?? vrfFocusNodes)!.has(id)
-      : hoveredId !== null && hoveredId !== id && !adjacency.get(hoveredId)?.has(id)
+  // 検索語に当たった (金の枠)
+  const matched = query !== '' && matchedIds.has(id)
+  // 絞り込み (検索欄の文字列) で残らない機器を薄くする。LAG / Ethernet Segment の組にフォーカス中は、組のリンクの端の機器だけを残す。
+  // どちらでもなければ、載せた機器 (なければ選んだ機器) とその隣を残す (絞っている間はしない)
+  const dim = scopeNodes && !scopeNodes.has(id) ? true
+    : bundle ? !bundle.nodes.has(id)
+    : scopeNodes ? false
+    : hoveredId !== null && hoveredId !== id && !adjacency.get(hoveredId)?.has(id)
   // 終端する VTEP（L2 overlay ON 時。ADR-0014）
   const vteps = overlays.has('l2') && lod !== 'far' ? (nd.vteps ?? []) as NodeVtep[] : []
   // 光らせる VTEP: 選んだ VNI (なければ選んだ VRF の L3VNI) に載るもの。BGW のように VTEP を 2 つ持つ機器でも、載るものだけ
   const litVteps = new Set(((focusVniId ? vniById.get(focusVniId) : vrfL3vni)?.vteps ?? []) as string[])
   // クエリにマッチした l3_interface（IP 検索の該当 IF を強調表示）
-  const hitIfs = searchActive && matched
+  const hitIfs = matched
     ? (nd.l3_interfaces ?? []).filter(e =>
-        (e.ip + ' ' + l3Name(e)).toLowerCase().includes(query.toLowerCase()))
+        query.toLowerCase().split(' ').some(w => (e.ip + ' ' + l3Name(e)).toLowerCase().includes(w)))
     : []
   // L3 IF が 1 つだけの端末（ホスト等）は、そのアドレスをオーバーレイによらず出す
   const ownIfs = (nd.l3_interfaces ?? []).filter(e => e.ip)
   const hostIp = ownIfs.length === 1 && lod !== 'far' ? ownIfs[0].ip : undefined
-  // 選択中の VLAN の端点なら、その IF と IP をカードに出す（hostIp はそちらに任せる。ADR-0013 D7）
-  // VRF のフォーカス中は、その VRF の VLAN それぞれの端点を出す
-  const litVlans = focusVlanId ? [focusVlanId] : [...(vrfFocusVlans ?? [])]
+  // 光らせる VLAN (vlan: の語・VRF の VLAN・VNI に載る VLAN) の端点なら、その IF と IP をカードに出す（hostIp はそちらに任せる。ADR-0013 D7）
+  const litVlans = [...(lit ?? [])]
   const isLitVlan = (vlanId: string) => litVlans.includes(vlanId)
   const endpointsByVlan = litVlans.map(v => ({ vlanId: v, groups: groupEndpoints(vlanEndpoints.get(v)?.get(id) ?? []) }))
   const endpoints = endpointsByVlan.flatMap(e => e.groups)
@@ -118,7 +113,7 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
     const bridges = lod !== 'far' ? nd.bridges ?? [] : []
     return (
       <div
-        className={`cloud-card${dim ? ' is-dim' : ''}${selected ? ' is-selected' : ''}${searchActive && matched ? ' is-hit' : ''}`}
+        className={`cloud-card${dim ? ' is-dim' : ''}${selected ? ' is-selected' : ''}${matched ? ' is-hit' : ''}`}
         style={{ '--accent': rs.accent } as React.CSSProperties}
         data-tip={clickTip}
         onMouseEnter={() => setHoveredId(id)}
@@ -139,7 +134,7 @@ export const DeviceNode = memo(function DeviceNode({ id, data, selected }: NodeP
 
   return (
     <div
-      className={`device-card${dim ? ' is-dim' : ''}${selected ? ' is-selected' : ''}${searchActive && matched ? ' is-hit' : ''}`}
+      className={`device-card${dim ? ' is-dim' : ''}${selected ? ' is-selected' : ''}${matched ? ' is-hit' : ''}`}
       style={{ '--accent': rs.accent } as React.CSSProperties}
       data-tip={clickTip}
       onMouseEnter={() => setHoveredId(id)}

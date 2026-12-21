@@ -51,7 +51,7 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
   const lod = useStore(lodSelector)
   const t = useT()
   const { hoveredId, overlays, vlanOnLink, ifIp, focusVlanId, selectVlan,
-    query, matchedIds, vniFocusNodes, bundle, vrfFocusLinks, vrfFocusVlans, speedScale } = useFlowCtx()
+    query, matchedIds, scopeLinks, litVlans, bundle, speedScale } = useFlowCtx()
   const labelPos = useContext(LinkLabelCtx)?.get(id)
   if (!sourceNode || !targetNode) return null
 
@@ -65,20 +65,18 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
 
   // このリンクを通る VLAN レール（L2 overlay ON 時）。弧のリンクには並走させない（直線に沿って描くため）
   const rails = overlays.has('l2') && !arc ? (vlanOnLink.get(id) ?? []) : []
-  // VLAN カードをホバー中・VNI のフォーカスで残す VLAN: その VLAN が通るリンクは残す。
-  // VRF のフォーカス中は、その VRF の VLAN を選んだ VLAN と同じく光らせる
-  const isHot = (vlanId: string) => hoveredId === vlanId || !!vniFocusNodes?.has(vlanId) || !!vrfFocusVlans?.has(vlanId)
-  const hoveredRail = hoveredId !== null && rails.some(r => isHot(r.vlanId))
-  const touches = hoveredId !== null
-    && (source === hoveredId || target === hoveredId || hoveredRail)
-  // 検索中は非マッチエッジを減光、マッチエッジは IF/IP を強制表示
-  const searchActive = query !== ''
-  const searchHit = searchActive && matchedIds.has(id)
+  // 光らせる VLAN: カーソルを載せた VLAN と、絞り込みの VLAN (vlan: の語・VRF の VLAN・VNI に載る VLAN)
+  const isHot = (vlanId: string) => hoveredId === vlanId || !!litVlans?.has(vlanId)
+  const hotRail = rails.some(r => isHot(r.vlanId))
+  const touches = (hoveredId !== null && (source === hoveredId || target === hoveredId)) || hotRail
+  // 検索語に当たった線は IF/IP を出す
+  const searchHit = query !== '' && matchedIds.has(id)
   // LAG / Ethernet Segment の組にフォーカス中は、組のリンクだけを残す
   const inBundle = !!bundle?.links.has(id)
-  // VRF のフォーカス中は、その VRF の IF が載る線と、その VRF の VLAN が通る線だけを残す
-  const dim = searchActive ? !searchHit : bundle ? !inBundle
-    : vrfFocusLinks ? !vrfFocusLinks.has(id)
+  // 絞り込み (検索欄の文字列) で残らない線を薄くする。どちらでもなければ、載せた機器 (なければ選んだ機器) につながる線を残す
+  const dim = scopeLinks && !scopeLinks.has(id) ? true
+    : bundle ? !inBundle
+    : scopeLinks ? false
     : (hoveredId !== null && !touches)
 
   // L3 overlay ON のとき IF ラベルに IP を併記
@@ -138,8 +136,8 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
         const base = (isLag ? 11 : 8) + 5 + ri * 5.5
         const ox = geo.px * base, oy = geo.py * base
         const hot = isHot(r.vlanId)
-        // VRF のフォーカス中は、ほかの VRF の VLAN を薄くする
-        const railDim = (hoveredId !== null || vrfFocusVlans !== null) && !hot
+        // VLAN を光らせているときは、ほかの VLAN を薄くする
+        const railDim = (hoveredId !== null || litVlans !== null) && !hot
         return (
           <line key={r.vlanId}
             x1={geo.sx + ox} y1={geo.sy + oy} x2={geo.tx + ox} y2={geo.ty + oy}
@@ -154,8 +152,8 @@ export const LinkEdge = memo(function LinkEdge({ id, source, target, data, selec
       {/* レールの VLAN ID チップ（near 以上・中央線のみ）。
           クリックでその VLAN にフォーカス。フォーカス中は他 VLAN のチップを消す */}
       {(() => {
-        const lit = (vlanId: string) => focusVlanId === vlanId || !!vrfFocusVlans?.has(vlanId)
-        const chipRails = focusVlanId || vrfFocusVlans ? rails.filter(r => lit(r.vlanId) || isHot(r.vlanId)) : rails
+        const lit = (vlanId: string) => !!litVlans?.has(vlanId)
+        const chipRails = litVlans ? rails.filter(r => lit(r.vlanId) || isHot(r.vlanId)) : rails
         if (chipRails.length === 0 || !(lod === 'near' || lod === 'detail') || !d.showLabel) return null
         return (
           <EdgeLabelRenderer>

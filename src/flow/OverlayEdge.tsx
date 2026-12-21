@@ -29,7 +29,7 @@ export const OverlayEdge = memo(function OverlayEdge({ source, target, data, sel
   const targetNode = useInternalNode(target)
   const lod = useStore(lodSelector)
   const t = useT()
-  const { overlays, hoveredId, cp, focusNodeId, vniFocusNodes, bundle, focusVrf, vrfFocusNodes } = useFlowCtx()
+  const { overlays, hoveredId, cp, focusNodeId, litVlans, bundle, focusVrf, scopeNodes } = useFlowCtx()
   if (!sourceNode || !targetNode) return null
 
   const session = d.type === 'routing_neighbor'
@@ -61,12 +61,12 @@ export const OverlayEdge = memo(function OverlayEdge({ source, target, data, sel
   // L3VNI のフォーカスでは、残す VLAN が複数ある
   // 事業者網の箱に載せたときは、その箱の bridge を通るセッションも残す (ADR-0018 D5)
   const touches = hoveredId !== null && (source === hoveredId || target === hoveredId
-    || (d.type === 'vlan_member' && !!vniFocusNodes?.has(source))
+    || (d.type === 'vlan_member' && !!litVlans?.has(source))
     || !!d.crossingNodes?.includes(hoveredId))
-  // VRF のフォーカス中: セッションはその VRF のものだけ、ほかの線は両端とも残る機器のものだけを残す
-  const inVrf = !vrfFocusNodes ? true
-    : session ? d.vrf === focusVrf : vrfFocusNodes.has(source) && vrfFocusNodes.has(target)
-  const dim = bundle !== null || !inVrf || (hoveredId !== null && !touches)
+  // 絞り込み (検索欄の文字列) の中: 両端とも残る機器の線だけを残す。VRF で絞っていれば、セッションはその VRF のものだけ
+  const inScope = !scopeNodes ? true
+    : scopeNodes.has(source) && scopeNodes.has(target) && (!session || !focusVrf || d.vrf === focusVrf)
+  const dim = bundle !== null || !inScope || (!scopeNodes && hoveredId !== null && !touches)
   const showLabel = (lod === 'near' || lod === 'detail') && label
   const showBfd = lod === 'detail' && d.bfd
   // 端の札: 拡大したとき・選んだときは両端、機器に載せたときはその機器の側だけ
