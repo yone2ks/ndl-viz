@@ -11,7 +11,8 @@
  * - `:` を打つ前: 打った文字で始まる labels のキーと vrf / vlan / vni (空欄ならすべて)。選ぶと `key:` にして値の候補に進む
  * - `key:` の後: その値のうち、打った文字を含むもの。選ぶと `key:value` を札にする
  * ↑↓ で選び、Enter で決める。Escape で候補を閉じ、もう一度 Escape で入力欄を離れる (その後の Escape は App が扱う)。
- * 当たった数は欄の右に出す。欄が狭いときは合計だけにし、さらに狭いときは隠す (打った文字が見えるように。index.css)
+ * 当たった数は欄の右に出す。打った文字を先に取り、残りの幅に内訳が入れば内訳、合計だけ入れば合計、入らなければ出さない
+ * (合計だけのときは、内訳をツールチップに出す)。欄の幅だけで決めると、内訳が長いとき (「22 台 · VLAN 4 · リンク 17」) に打った文字が狭くなるため
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n'
@@ -30,6 +31,9 @@ interface Props {
   onQuery: (q: string) => void
   onDraft: (d: string) => void
 }
+
+/** 当たった数を出しても、打った文字に少なくともこれだけの幅 (px) を残す (12.5px の等幅でおよそ 10 文字) */
+const MIN_TEXT = 80
 
 interface Suggestion { fill: string; label: string; note: string }
 
@@ -69,6 +73,10 @@ export default function SearchBox({ data, query, draft, summary, onQuery, onDraf
   const [open, setOpen] = useState(false)
   const [cursor, setCursor] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const fullRef = useRef<HTMLSpanElement>(null)
+  const shortRef = useRef<HTMLSpanElement>(null)
+  const [countMode, setCountMode] = useState<'full' | 'short' | 'none'>('full')
   const words = queryWords(query)
 
   const suggestions = useMemo<Suggestion[]>(() => {
@@ -117,10 +125,44 @@ export default function SearchBox({ data, query, draft, summary, onQuery, onDraf
     countTip = summary.riders > 0 ? `${full} (${t.matchRidersTip(summary.devices, summary.riders)})` : full
   }
   const filtering = words.length > 0 || draft.trim() !== ''
+  const shortText = total === 0 ? t.matchNone : String(total)
+
+  // 当たった数の出し方を決める。欄の中の幅から、打った文字 (少なくとも MIN_TEXT) と ⌕・× の幅を引き、
+  // 残りに内訳が入れば内訳、合計が入れば合計、入らなければ出さない。欄の幅が変わったときも決め直す
+  useLayoutEffect(() => {
+    const box = boxRef.current, input = inputRef.current
+    if (!box || !input) return
+    const decide = () => {
+      const cs = getComputedStyle(box)
+      const gap = parseFloat(cs.columnGap) || 0
+      let room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+      for (const el of box.children) {
+        const e = el as HTMLElement
+        if (e === input || e.classList.contains('search-count') || e.classList.contains('search-suggest')
+          || e.classList.contains('search-count-measure')) continue
+        room -= e.offsetWidth + gap
+      }
+      const ctx = document.createElement('canvas').getContext('2d')
+      let text = MIN_TEXT
+      if (ctx && draft) {
+        ctx.font = getComputedStyle(input).font
+        // キャレットと少しの余白の分を足す
+        text = Math.max(MIN_TEXT, ctx.measureText(draft).width + 12)
+      }
+      const left = room - text - gap
+      const fw = fullRef.current?.offsetWidth ?? Infinity
+      const sw = shortRef.current?.offsetWidth ?? Infinity
+      setCountMode(fw <= left ? 'full' : sw <= left ? 'short' : 'none')
+    }
+    decide()
+    const ro = new ResizeObserver(decide)
+    ro.observe(box)
+    return () => ro.disconnect()
+  }, [draft, full, shortText, filtering])
 
   return (
     <div className={`search-area${words.length ? ' has-chips' : ''}`}>
-      <div className={`search-box${filtering ? ' is-filtering' : ''}`}>
+      <div ref={boxRef} className={`search-box${filtering ? ' is-filtering' : ''}`}>
         <span className="search-icon">⌕</span>
         <input
           ref={inputRef}
@@ -162,10 +204,16 @@ export default function SearchBox({ data, query, draft, summary, onQuery, onDraf
             }
           }}
         />
-        {full && (
+        {full && countMode !== 'none' && (
           <span className={`search-count${total === 0 ? ' is-none' : ''}`} data-tip={countTip}>
-            <span className="search-count-full">{full}</span>
-            <span className="search-count-short">{total === 0 ? t.matchNone : total}</span>
+            {countMode === 'full' ? full : shortText}
+          </span>
+        )}
+        {/* 内訳と合計の幅を測る (見えない) */}
+        {full && (
+          <span className="search-count search-count-measure" aria-hidden="true">
+            <span ref={fullRef}>{full}</span>
+            <span ref={shortRef}>{shortText}</span>
           </span>
         )}
         {filtering && (
