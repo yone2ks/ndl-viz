@@ -142,9 +142,6 @@ body {
   /* 窓が狭いときは検索欄が縮む（ほかのボタンを押しつぶさない）。120px より狭くはしない */
   flex: 0 1 300px;
   min-width: 120px;
-  /* 当たった数の出し方を、窓ではなく検索欄そのものの幅で変える (下の @container) */
-  container-type: inline-size;
-  container-name: search;
 }
 /* 絞っている間 (札か打っている途中の語がある間) は枠に色を付ける。絞っていることに気づけるように */
 .search-box.is-filtering {
@@ -163,7 +160,7 @@ body {
   color: var(--text);
   font-size: 12.5px;
   width: 100%;
-  /* 打った文字がいつも 8 文字ほどは見えるように。当たった数はこれより先に縮める (下の @container) */
+  /* 打った文字を先に取る。当たった数は残りの幅で出し方を変える (SearchBox) */
   min-width: 8ch;
   flex: 1 1 auto;
   outline: none;
@@ -189,14 +186,10 @@ body {
   font-size: 11px; color: var(--text-muted); font-family: 'SF Mono', monospace;
 }
 .search-count.is-none { color: #f87171; }
-/* 欄が狭いときは合計だけ、さらに狭いときは数を隠す (内訳はツールチップ) */
-.search-count-short { display: none; }
-@container search (max-width: 240px) {
-  .search-count-full { display: none; }
-  .search-count-short { display: inline; }
-}
-@container search (max-width: 170px) {
-  .search-count { display: none; }
+/* 内訳と合計の幅を測るための見えない写し (SearchBox が幅を比べて、出し方を決める) */
+.search-count-measure {
+  position: absolute; visibility: hidden; pointer-events: none;
+  display: flex; gap: 8px; left: 0; top: 0;
 }
 /* 絞り込みの札 */
 .search-area.has-chips .search-box { min-width: 160px; }
@@ -372,6 +365,18 @@ body {
 /* 電話ほどの幅: 検索欄と札を 1 段にする (1 段目の残りでは、打った文字と札が入らない) */
 @media (max-width: 600px) {
   .search-area { order: 1; flex-basis: 100%; margin-left: 0; }
+}
+/* 層のボタンの列が 1 段に入らない幅: 余白を詰めて収め、それでも入らなければ折り返す (ページを横に広げない)。
+   メニューはボタンではなく列の右端にそろえる (折り返してボタンが左に来ても、画面の外に出ないように) */
+@media (max-width: 450px) {
+  .header { padding: 10px 12px; }
+  .layer-selector { flex-shrink: 1; min-width: 0; flex-wrap: wrap; gap: 4px; position: relative; }
+  .layer-btn { padding: 5px 8px; gap: 5px; }
+  .cp-btn { padding: 0; gap: 0; }
+  .cp-main { padding: 5px 5px 5px 8px; }
+  .cp-btn > .cp-main { gap: 5px; }
+  .cp-caret { padding: 5px 7px 5px 5px; }
+  .cp-split { position: static; }
 }
 
 /* ── File Loader ── */
