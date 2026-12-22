@@ -435,8 +435,9 @@ body {
 .main { position: relative; }
 .props-panel {
   position: absolute;
-  top: 12px; right: 12px; bottom: 12px;
+  top: 12px; right: 12px;
   width: 290px;
+  max-height: calc(100% - 24px);   /* 高さは中身に合わせ、下の図を隠さない。入りきらなければ中でスクロール */
   background: linear-gradient(180deg, rgba(15, 21, 38, 0.95), rgba(10, 14, 26, 0.95));
   border: 1px solid rgba(124, 140, 248, 0.18);
   border-radius: 14px;
