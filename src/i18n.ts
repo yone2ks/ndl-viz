@@ -29,6 +29,8 @@ const ja = {
   dropHint:          'Cytoscape JSON をドロップ、または右上から読み込み',
   openJson:          'JSON を開く',
   propsEmpty:        'ノードまたはエッジをクリック',
+  propsFold:         '見出しだけに畳む (選択はそのまま)',
+  propsUnfold:       '開く',
   // オーバーレイのボタン（MLNDL の YAML の区分）
   tipLayer1:         'layer1: ノード・リンク・LAG など（常に表示）',
   tipLayer2:         'layer2: VLAN・VTEP・VNI のトンネルなど',
@@ -97,6 +99,8 @@ const en: Messages = {
   dropHint:          'Drop a Cytoscape JSON here, or open one from the top right',
   openJson:          'Open JSON',
   propsEmpty:        'Click a node or an edge',
+  propsFold:         'Fold to the heading (keeps the selection)',
+  propsUnfold:       'Unfold',
   tipLayer1:         'layer1: nodes, links, LAGs, etc. (always shown)',
   tipLayer2:         'layer2: VLANs, VTEPs, VNI tunnels, etc.',
   tipLayer3:         'layer3: IPs on links, VRFs, etc. (SVIs too, with Layer 2)',

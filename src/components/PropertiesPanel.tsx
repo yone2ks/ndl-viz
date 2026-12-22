@@ -252,6 +252,12 @@ function loadOpen(): Set<LayerKey> {
   try { return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]') as LayerKey[]) } catch { return new Set() }
 }
 
+/** パネルを見出しだけに畳んでいるか。選択を外すとパネルごと消えるので、次に選んだときのために覚えておく */
+const FOLD_KEY = 'ndl-viz:props-folded'
+function loadFolded(): boolean {
+  try { return localStorage.getItem(FOLD_KEY) === '1' } catch { return false }
+}
+
 /** キーと値の表。値の出し方は今までと同じ (renderValue) */
 function PropsTable({ t, entries, lagById }: { t: Messages; entries: [string, unknown][]; lagById?: Map<string, NodeLag> }) {
   return (
@@ -308,6 +314,12 @@ export default function PropertiesPanel({ selected, lagById }: Props) {
     try { localStorage.setItem(OPEN_KEY, JSON.stringify([...next])) } catch { /* 保存できなくても動く */ }
     return next
   })
+  const [folded, setFolded] = useState(loadFolded)
+  const toggleFold = () => {
+    const next = !folded
+    setFolded(next)
+    try { localStorage.setItem(FOLD_KEY, next ? '1' : '0') } catch { /* 保存できなくても動く */ }
+  }
 
   if (!selected) {
     return (
@@ -348,13 +360,18 @@ export default function PropertiesPanel({ selected, lagById }: Props) {
   const rest = entries.filter(([k]) => !inLayer.has(k))
 
   return (
-    <aside className="props-panel">
-      <div className="panel-title">Properties</div>
+    <aside className={`props-panel${folded ? ' is-folded' : ''}`}>
+      {/* 凡例と同じく、見出しを押すと畳む。畳んでも何を選んでいるか (種類・名前・id) は残す */}
+      <button type="button" className="panel-title panel-fold" aria-expanded={!folded} onClick={toggleFold}
+        data-tip={folded ? t.propsUnfold : t.propsFold}>
+        Properties <span className="panel-caret" aria-hidden>{folded ? '▸' : '▾'}</span>
+      </button>
       <div className="element-head">
         <span className={`element-type ${cls}`}>{label}</span>
         <span className="element-title">{title}</span>
         {!!showId && <code className="element-id">{String(data.id)}</code>}
       </div>
+      {!folded && <>
       {headAttrs.length > 0 && (
         <div className="element-attrs">
           {headAttrs.map(([k, v], i) => (
@@ -378,6 +395,7 @@ export default function PropertiesPanel({ selected, lagById }: Props) {
         )
       })}
       {rest.length > 0 && <PropsTable t={t} entries={rest} lagById={lagById} />}
+      </>}
     </aside>
   )
 }

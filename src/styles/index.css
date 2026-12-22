@@ -470,6 +470,23 @@ body {
   margin-bottom: 10px;
 }
 
+/* 見出しを押すと畳む (凡例と同じ)。押せる所を行いっぱいにする */
+.props-panel .panel-fold {
+  display: block;
+  width: calc(100% + 12px);
+  margin: -4px -6px 6px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.props-panel .panel-fold:hover { background: rgba(124, 140, 248, 0.08); color: var(--text-muted); }
+.props-panel .panel-fold:focus-visible { outline: 2px solid var(--accent, #7c8cf8); outline-offset: -2px; }
+.props-panel.is-folded .element-head { margin-bottom: 0; }
+
 /* 見出し: 種類のバッジと、選んだ要素の id (YAML に戻る手がかり) */
 .props-panel .element-head {
   display: flex;
