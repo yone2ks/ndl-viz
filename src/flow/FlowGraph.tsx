@@ -25,6 +25,7 @@ import { labelValues, frameAxisKeys, frameColor } from './labels'
 import { edgeShown, type CpView } from './session'
 import { vrfMembers, vrfIds, type Selection } from './focus'
 import { joinQuery, parseQuery, resolveTerm, setTerm, type TermKind } from './query'
+import { fitPadding, viewPads } from './viewPads'
 import type { TopologyData, OverlayKey, CyNodeData, CyEdgeData, NodeVtep } from '../types/topology'
 import './flow.css'
 
@@ -99,17 +100,8 @@ function saveFrameAxis(k: string | null): void {
 
 /** 毎回同じオブジェクトを渡す（新しいオブジェクトを渡すと、fitView() に渡した nodes が描画のたびに上書きされる）*/
 const FIT_VIEW = { padding: 0.22, maxZoom: 1.0 }
-/** 機器を押して隣まで見せるときの余白 (px)。左は凡例、右はプロパティの枠の分をあける */
-const FOCUS_PAD = { top: 70, bottom: 70, left: 170, right: 340 } as const
-const FOCUS_PADDING = { top: `${FOCUS_PAD.top}px`, bottom: `${FOCUS_PAD.bottom}px`,
-  left: `${FOCUS_PAD.left}px`, right: `${FOCUS_PAD.right}px` } as const
-/**
- * 検索で当たった所へ画面を合わせるときの余白。左は凡例の分をあける。
- * 右はプロパティの枠が開いていないことが多いので、FOCUS_PADDING ほどあけない (狭い窓で小さくなりすぎないように)
- */
-const SEARCH_PADDING = { ...FOCUS_PADDING, right: '70px' } as const
-/** VLAN の札を押して、札とポートを持つ機器まで見せるときの余白。札の下に開くカードが入るよう、下を多くあける */
-const VLAN_FOCUS_PADDING = { ...FOCUS_PADDING, bottom: '240px' } as const
+/** VLAN の札を押して、札とポートを持つ機器まで見せるときの下の余白。札の下に開くカードが入るように多くあける */
+const VLAN_PAD_BOTTOM = 240
 /** 選んだカードをもう一度押して近づくときの拡大の上限 (カードの小さな文字が読める大きさ) */
 const CARD_CLOSE_ZOOM = 1.6
 /** クリックで画面を動かすまで待つ時間。この間に 2 回目が来たらダブルクリックとして近づくだけにする (向きの違う動きが続けて走らないように) */
@@ -175,6 +167,9 @@ function FlowGraphInner({ data, overlays, cp, query, draft, onQuery, selection, 
   const chooseAxis = useCallback((k: string | null) => { setFrameAxis(k); saveFrameAxis(k) }, [])
   const { setCenter, getZoom, fitView, setViewport, screenToFlowPosition } = useReactFlow()
   const store = useStoreApi()
+  // 画面を合わせるときの余白。凡例とプロパティの枠を、動かすときに測る
+  const padding = useCallback((withPanel: boolean, bottom?: number) =>
+    fitPadding(viewPads(store.getState().domNode, withPanel, bottom)), [store])
 
   // ── 検索マッチ ──
   // 当たる順: (1) labels の key:value (2) 機器・VLAN・リンクの値 (3) サイトの名前 (4) description。
@@ -404,12 +399,12 @@ function FlowGraphInner({ data, overlays, cp, query, draft, onQuery, selection, 
     if (structured) {
       const ids = graph.nodes.filter(n => scope?.nodes.has(n.id)).map(n => ({ id: n.id }))
       if (!ids.length) return false
-      fitView({ nodes: ids, padding: selection ? FOCUS_PADDING : SEARCH_PADDING, maxZoom: FIT_VIEW.maxZoom, duration })
+      fitView({ nodes: ids, padding: padding(!!selection), maxZoom: FIT_VIEW.maxZoom, duration })
       return true
     }
     const first = graph.nodes.find(n => matchedIds.has(n.id))
     if (fitIds) {
-      fitView({ nodes: [...fitIds].map(id => ({ id })), padding: SEARCH_PADDING, maxZoom: FIT_VIEW.maxZoom, duration })
+      fitView({ nodes: [...fitIds].map(id => ({ id })), padding: padding(!!selection), maxZoom: FIT_VIEW.maxZoom, duration })
     } else if (first) {
       const w = first.measured?.width ?? 184, h = first.measured?.height ?? 92
       setCenter(first.position.x + w / 2, first.position.y + h / 2, { zoom: Math.max(getZoom(), 1.0), duration })
@@ -532,7 +527,7 @@ function FlowGraphInner({ data, overlays, cp, query, draft, onQuery, selection, 
     if (node.type === 'vlan') {
       const members = new Set(graph.vlanMembers.get(node.id) ?? [])
       const around = graph.nodes.filter(n => n.id === node.id || (n.type === 'device' && members.has(n.id)))
-      fitView({ nodes: around.map(n => ({ id: n.id })), padding: VLAN_FOCUS_PADDING,
+      fitView({ nodes: around.map(n => ({ id: n.id })), padding: padding(true, VLAN_PAD_BOTTOM),
         maxZoom: Math.max(getZoom(), 1.1), duration })
       return
     }
@@ -541,9 +536,9 @@ function FlowGraphInner({ data, overlays, cp, query, draft, onQuery, selection, 
       .map(e => e.target))
     const around = graph.nodes.filter(n => n.type === 'device'
       && (n.id === node.id || (adjacency.get(node.id)?.has(n.id) && !hosts.has(n.id))))
-    fitView({ nodes: around.map(n => ({ id: n.id })), padding: FOCUS_PADDING,
+    fitView({ nodes: around.map(n => ({ id: n.id })), padding: padding(true),
       maxZoom: Math.max(getZoom(), 1.1), duration })
-  }, [fitView, getZoom, graph, adjacency])
+  }, [fitView, getZoom, graph, adjacency, padding])
 
   // そのカードに近づき、凡例とプロパティの枠のあいだの真ん中に置く。VLAN の札は、選ぶと札の下に開くカード (サブネット・SVI・VNI) を読めるようにする。
   // 開いたカードはノード (札) の枠の外に描くので React Flow は大きさを知らない。描いたものを測って倍率と位置を決める
@@ -556,13 +551,14 @@ function FlowGraphInner({ data, overlays, cp, query, draft, onQuery, selection, 
     // 機器のカードは、引いているときは中身を省いて低く描き、近づくと下へ伸びる。いちばん高いときの高さで場所を決める
     const w = box.width / zoomNow
     const h = Math.max(box.height / zoomNow, node.type === 'vlan' ? 0 : graph.cardHeights.get(node.id) ?? 0)
-    const { width, height } = store.getState()
-    const areaW = width - FOCUS_PAD.left - FOCUS_PAD.right
-    const areaH = height - FOCUS_PAD.top - FOCUS_PAD.bottom
+    const { width, height, domNode } = store.getState()
+    const pads = viewPads(domNode, true)
+    const areaW = width - pads.left - pads.right
+    const areaH = height - pads.top - pads.bottom
     const zoom = Math.max(zoomNow, Math.min(CARD_CLOSE_ZOOM, areaW / w, areaH / h))
     const topLeft = screenToFlowPosition({ x: box.left, y: box.top })
-    setViewport({ x: FOCUS_PAD.left + areaW / 2 - (topLeft.x + w / 2) * zoom,
-      y: FOCUS_PAD.top + areaH / 2 - (topLeft.y + h / 2) * zoom, zoom }, { duration: FOCUS_MOVE_MS })
+    setViewport({ x: pads.left + areaW / 2 - (topLeft.x + w / 2) * zoom,
+      y: pads.top + areaH / 2 - (topLeft.y + h / 2) * zoom, zoom }, { duration: FOCUS_MOVE_MS })
   }, [getZoom, store, screenToFlowPosition, setViewport, graph])
 
   // 選んであるものへ画面を合わせる (URL の ?sel= で開いたとき)。機器と VLAN はカードを押したときと同じ所、
@@ -577,7 +573,7 @@ function FlowGraphInner({ data, overlays, cp, query, draft, onQuery, selection, 
     const ids = selection.kind === 'vrf' ? (({ devices, endpoints }) => [...devices, ...endpoints])(vrfMembers(data, selection.id))
       : (() => { const e = graph.edges.find(x => x.id === selection.id); return e ? [e.source, e.target] : [] })()
     if (!ids.length) return false
-    fitView({ nodes: ids.map(id => ({ id })), padding: FOCUS_PADDING, maxZoom: FIT_VIEW.maxZoom, duration: 0 })
+    fitView({ nodes: ids.map(id => ({ id })), padding: padding(true), maxZoom: FIT_VIEW.maxZoom, duration: 0 })
     return true
   }
   const goToSelectionRef = useRef(goToSelection)
